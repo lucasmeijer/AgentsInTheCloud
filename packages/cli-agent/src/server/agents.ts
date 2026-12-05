@@ -5,7 +5,8 @@ import { suggestAgentSlug } from "@agents-in-the-cloud/agent/server/slug-suggest
 import { parseModelRef } from "@agents-in-the-cloud/llm/server";
 import { exportCliHistory } from "./history.ts";
 import { emptyAgentInput } from "./launch-script.ts";
-import { AgentsInTheCloudCoreError, createKeyedOperationQueue, shellQuote } from "@agents-in-the-cloud/core";
+import { join } from "node:path";
+import { AgentsInTheCloudCoreError, createKeyedOperationQueue, getAgentsInTheCloudRuntimeContext, shellQuote } from "@agents-in-the-cloud/core";
 import type { TerminalProcessState } from "@agents-in-the-cloud/observable-terminal/server";
 import { imageMimeByExtension } from "@agents-in-the-cloud/shared/file-metadata";
 import { errorMessage, type AgentWorkspaceParameters, type WorkspaceAgentInput } from "@agents-in-the-cloud/shared";
@@ -32,6 +33,12 @@ const turnSettleTimeoutMs = 10_000;
 export async function checkedWorkspaceShell(workspaceId: string, command: string, stdin?: string): Promise<void> {
   const result = await execWorkspaceShell(workspaceId, command, { stdin });
   if (result.exitCode !== 0) throw new Error(result.stderr.trim() || result.stdout.trim() || `Command failed (exit ${result.exitCode})`);
+}
+
+const sessionsHomePath = ".local/share/agents-in-the-cloud-agents";
+
+export function cliSessionHostDirectory(workspaceId: string, id: string): string {
+  return join(getAgentsInTheCloudRuntimeContext().agentsInTheCloudDataDir, "workspaces", workspaceId, "home-local", sessionsHomePath, id);
 }
 
 export async function writeCliSessionFiles(workspaceId: string, session: Pick<CliAgentSession, "directory">, files: Record<string, string>): Promise<void> {
@@ -95,7 +102,7 @@ export function createCliAgents(adapter: CliAgentAdapter, onTitleChanged: (works
         imagePaths.push(path);
       }
       const connection = await prepareCliAgentConnection(workspaceId, id);
-      const sessionDirectory = `/home/agents-in-the-cloud/.local/share/agents-in-the-cloud-agents/${id}`;
+      const sessionDirectory = `/home/agents-in-the-cloud/${sessionsHomePath}/${id}`;
       const turnSignalCommand = `${sessionDirectory}/turn-signal.sh`;
       const launchSession: CliAgentSession = { id, directory: sessionDirectory, turnSignalCommand };
       await writeCliSessionFiles(workspaceId, launchSession, { "turn-signal.sh": `#!/bin/sh

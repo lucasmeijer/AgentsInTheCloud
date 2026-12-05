@@ -1,0 +1,93 @@
+import { join } from "node:path";
+import { getAgentsInTheCloudRuntimeContext } from "@agents-in-the-cloud/core";
+import { cliSessionHostDirectory, loadNativeTranscriptFiles, nativeJsonlRows, nativeTimestamp } from "@agents-in-the-cloud/cli-agent/server";
+import type { TranscriptRecord } from "@agents-in-the-cloud/agent/server/transcript";
+import { Type, type Static } from "typebox";
+import { Value } from "typebox/value";
+
+const toolCallSchema = Type.Object({ name: Type.String(), args: Type.Optional(Type.Record(Type.String(), Type.Unknown())) });
+const stepSchema = Type.Object({
+  step_index: Type.Number(), source: Type.String(), type: Type.String(), status: Type.String(), created_at: Type.Optional(Type.String()),
+  content: Type.Optional(Type.String()), thinking: Type.Optional(Type.String()), error: Type.Optional(Type.String()),
+  tool_calls: Type.Optional(Type.Array(toolCallSchema)),
+});
+const commandArgsSchema = Type.Object({ CommandLine: Type.String() });
+const writeArgsSchema = Type.Object({ Path: Type.String(), Content: Type.String() });
+const editArgsSchema = Type.Object({ Path: Type.String(), Target: Type.String(), Replacement: Type.String() });
+const readArgsSchema = Type.Object({ Path: Type.String(), StartLine: Type.Optional(Type.Number()), EndLine: Type.Optional(Type.Number()) });
+
+function readArgs(args: Static<typeof readArgsSchema>) {
+  const path = args.Path;
+  if (args.StartLine === undefined) return { path };
+  if (args.EndLine === undefined) return { path, offset: args.StartLine };
+  return { path, offset: args.StartLine, limit: args.EndLine - args.StartLine + 1 };
+}
+
+function antigravityToolCall(call: Static<typeof toolCallSchema>) {
+  const { name, args } = call;
+  if (name === "run_command" && Value.Check(commandArgsSchema, args)) return { name: "bash", args: { command: args.CommandLine } };
+  if (name === "write_file" && Value.Check(writeArgsSchema, args)) return { name: "write", args: { path: args.Path, content: args.Content } };
+  if (name === "edit_file" && Value.Check(editArgsSchema, args)) return { name: "edit", args: { path: args.Path, oldText: args.Target, newText: args.Replacement } };
+  if (name === "read_file" && Value.Check(readArgsSchema, args)) return { name: "read", args: readArgs(args) };
+  return { name, args: args ?? {} };
+}
+
+function userRequest(content: string): string {
+  const match = /<USER_REQUEST>\n?([\s\S]*?)\n?<\/USER_REQUEST>/.exec(content);
+  return match ? match[1]! : content;
+}
+
+function withoutTimingHeader(content: string): string {
+  return content.replace(/^Created At: .*\n(Completed At: .*\n)?/, "").trim();
+}
+
+export function antigravityTranscriptRecords(jsonl: string): TranscriptRecord[] {
+  const records: TranscriptRecord[] = [];
+  const callsAwaitingResults: string[] = [];
+  for (const step of nativeJsonlRows(jsonl, stepSchema)) {
+    const id = `step-${step.step_index}`;
+    const timestamp = nativeTimestamp(step.created_at);
+    if (step.type === "USER_INPUT") {
+      callsAwaitingResults.length = 0;
+      records.push({ kind: "user", id, text: userRequest(step.content ?? ""), images: [], timestamp, rewindable: false });
+    } else if (step.type === "PLANNER_RESPONSE") {
+      const parts: Extract<TranscriptRecord, { kind: "assistant" }>["parts"] = [];
+      if (step.thinking) parts.push({ type: "thinking", text: step.thinking });
+      if (step.content) parts.push({ type: "text", text: step.content });
+      for (const [index, call] of (step.tool_calls ?? []).entries()) {
+        const callId = `${id}-${index}`;
+        callsAwaitingResults.push(callId);
+        parts.push({ type: "toolCall", callId, ...antigravityToolCall(call) });
+      }
+      if (parts.length) records.push({ kind: "assistant", id, parts, stopReason: step.tool_calls?.length ? "toolUse" : "stop", timestamp });
+    } else if (step.source === "MODEL" && callsAwaitingResults.length) {
+      const failed = step.status !== "DONE";
+      records.push({ kind: "toolResult", callId: callsAwaitingResults.shift()!, text: withoutTimingHeader(step.content ?? "") || (step.error ?? ""), images: [], isError: failed, timestamp });
+    } else if (step.status === "ERROR" && step.error) {
+      records.push({ kind: "assistant", id, parts: [], stopReason: "error", errorMessage: step.error, timestamp });
+    }
+  }
+  return records;
+}
+
+function sessionFile(workspaceId: string, sessionId: string): string {
+  return join(cliSessionHostDirectory(workspaceId, sessionId), "antigravity", "native-session.json");
+}
+
+export async function antigravityConversationId(workspaceId: string, sessionId: string): Promise<string | undefined> {
+  const file = Bun.file(sessionFile(workspaceId, sessionId));
+  if (!await file.exists()) return undefined;
+  const session = Value.Parse(Type.Object({ id: Type.String({ pattern: "^[0-9a-f-]{36}$" }) }), await file.json());
+  return session.id;
+}
+
+export async function antigravityHistoryFiles(workspaceId: string, sessionId: string): Promise<string[]> {
+  const id = await antigravityConversationId(workspaceId, sessionId);
+  if (!id) return [];
+  const file = join(getAgentsInTheCloudRuntimeContext().agentsInTheCloudDataDir, "home", ".gemini", "antigravity-cli", "brain", id, ".system_generated", "logs", "transcript_full.jsonl");
+  return await Bun.file(file).exists() ? [file] : [];
+}
+
+export async function loadAntigravityTranscript(workspaceId: string, sessionId: string): Promise<TranscriptRecord[] | undefined> {
+  return loadNativeTranscriptFiles(await antigravityHistoryFiles(workspaceId, sessionId), antigravityTranscriptRecords);
+}

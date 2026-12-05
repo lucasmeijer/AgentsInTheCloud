@@ -109,7 +109,7 @@ created=$(curl -sS -X POST http://localhost:3000/workspaces \
 id=$(jq -r '.workspace.id' <<<"$created")
 ```
 
-`source` may be `{ "type": "empty" }` or `{ "type": "workspace-template", "workspaceTemplate": "name-or-id" }`. Optional `agent` fields are `agentTypeId` (Builtin, Claude Code, Claude Code CLI, Codex, Codex CLI, or Pi: `builtin`, `claude`, `claude-cli`, `codex`, `codex-cli`, or `pi`), `initialPrompt`, `model`, `thinkingLevel`, and `attachmentDraft`. For the Builtin Agent, `model` may be any model in a connected provider’s catalogue, enabled or not; a model that can’t run is refused with 400 rather than replaced by the default.
+`source` may be `{ "type": "empty" }` or `{ "type": "workspace-template", "workspaceTemplate": "name-or-id" }`. Optional `agent` fields are `agentTypeId` (Builtin, Claude Code, Claude Code CLI, Codex, Codex CLI, Pi, or Antigravity CLI: `builtin`, `claude`, `claude-cli`, `codex`, `codex-cli`, `pi`, or `antigravity-cli`), `initialPrompt`, `model`, `thinkingLevel`, and `attachmentDraft`. For the Builtin Agent, `model` may be any model in a connected provider’s catalogue, enabled or not; a model that can’t run is refused with 400 rather than replaced by the default.
 
 Poll the same UI URL with JSON content negotiation:
 

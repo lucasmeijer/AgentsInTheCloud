@@ -1,5 +1,5 @@
 import { parseModelRef } from "@agents-in-the-cloud/llm/server";
-import { cliLaunchScript, cliPromptText, turnSignalShell, writeFileScript, type CliAgentSession, type CliModelSettings, type TurnBoundary } from "@agents-in-the-cloud/cli-agent/server";
+import { attachedImageNotes, cliLaunchScript, cliPromptText, turnSignalShell, writeFileScript, type CliAgentSession, type CliModelSettings, type TurnBoundary } from "@agents-in-the-cloud/cli-agent/server";
 import { claudeInstructionsPath, claudeMcpConfigPath } from "./session.ts";
 import { shellQuote } from "@agents-in-the-cloud/core";
 import { workspaceRoot } from "@agents-in-the-cloud/workspace";
@@ -13,7 +13,7 @@ function turnBoundaryHooks(turnSignalCommand: string) {
 }
 
 export function claudeLaunchScript(input: WorkspaceAgentInput, imagePaths: string[], settings: CliModelSettings, session: CliAgentSession, resume = false): string {
-  const prompt = cliPromptText(input, imagePaths.map((path) => `Read the attached image at ${JSON.stringify(path)}.`));
+  const prompt = cliPromptText(input, attachedImageNotes(imagePaths));
   const cliSettings = {
     skipDangerousModePermissionPrompt: true,
     theme: `custom:${claudeThemeName}`,

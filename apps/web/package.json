@@ -36,6 +36,7 @@
     "@agents-in-the-cloud/host": "workspace:*",
     "@agents-in-the-cloud/prompt": "workspace:*",
     "@agents-in-the-cloud/codex-cli-agent": "workspace:*",
+    "@agents-in-the-cloud/antigravity-cli-agent": "workspace:*",
     "@agents-in-the-cloud/claude-agent": "workspace:*",
     "@agents-in-the-cloud/claude-cli-agent": "workspace:*",
     "@agents-in-the-cloud/cli-agent": "workspace:*",

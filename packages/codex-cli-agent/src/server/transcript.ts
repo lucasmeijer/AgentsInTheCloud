@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { basename, isAbsolute, join } from "node:path";
 import { getAgentsInTheCloudRuntimeContext } from "@agents-in-the-cloud/core";
-import { loadNativeTranscriptFiles, loadNativeTranscriptImage, nativeImageTypes, nativeJsonlRows, nativeSessionFiles, nativeTimestamp } from "@agents-in-the-cloud/cli-agent/server";
+import { cliSessionHostDirectory, loadNativeTranscriptFiles, loadNativeTranscriptImage, nativeImageTypes, nativeJsonlRows, nativeSessionFiles, nativeTimestamp } from "@agents-in-the-cloud/cli-agent/server";
 import type { TranscriptRecord } from "@agents-in-the-cloud/agent/server/transcript";
 import { Type, type Static } from "typebox";
 import { Value } from "typebox/value";
@@ -99,7 +99,7 @@ export function codexTranscriptRecords(jsonl: string, fallbackPrefix = "codex"):
 }
 
 function sessionDirectory(workspaceId: string, sessionId: string): string {
-  return join(getAgentsInTheCloudRuntimeContext().agentsInTheCloudDataDir, "workspaces", workspaceId, "home-local", ".local", "share", "agents-in-the-cloud-agents", sessionId, "codex", "sessions");
+  return join(cliSessionHostDirectory(workspaceId, sessionId), "codex", "sessions");
 }
 export async function codexHistoryFiles(workspaceId: string, sessionId: string): Promise<string[]> {
   const directory = sessionDirectory(workspaceId, sessionId);
