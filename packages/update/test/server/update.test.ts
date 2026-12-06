@@ -77,7 +77,7 @@ test("non-System installations neither discover updates nor accept update operat
 });
 test("an update needing a newer System is offered normally; choosing it points to the installer instead of downloading", async () => {
   const { ctx, sidebar, broadcasts } = context();
-  const instance = manager({ readSystemVersion: async () => 2, fetchMetadata: async () => ({ digest: newDigest, requiredSystemVersion: 3 }), prepareUpdate: async () => { throw new Error("must not download"); } });
+  const instance = manager({ readSystemVersion: async () => requiredSystemVersion, fetchMetadata: async () => ({ digest: newDigest, requiredSystemVersion: requiredSystemVersion + 1 }), prepareUpdate: async () => { throw new Error("must not download"); } });
   await instance.initialize(ctx);
   expect(instance.snapshot()).toMatchObject({ state: "available", systemOutdated: false });
   expect(broadcasts.at(-1)!).toContain("Get update");

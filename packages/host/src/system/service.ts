@@ -4,11 +4,13 @@ import { chmod, mkdir, rm } from "node:fs/promises";
 import { dirname } from "node:path";
 import { hostSocketPath, parseHostRequest, type HostReply, type HostResult, type HostCommand, type HostSample, type PrivateNetworkFirewallEntry } from "../protocol.ts";
 import { sampleHost } from "./sampler.ts";
+import { removeWorkspaceFiles } from "./workspace-files.ts";
 
 export class HostService {
   private lastSample?: HostSample;
   private sampling?: Promise<HostSample>;
-  constructor(private readonly sample: () => Promise<HostSample>, private readonly privateNetworkAccess: (destinations: PrivateNetworkFirewallEntry[]) => Promise<void>) {}
+  private readonly deletingWorkspaces = new Map<string, Promise<void>>();
+  constructor(private readonly sample: () => Promise<HostSample>, private readonly privateNetworkAccess: (destinations: PrivateNetworkFirewallEntry[]) => Promise<void>, private readonly deleteWorkspaceFiles: (id: string) => Promise<void> = removeWorkspaceFiles) {}
 
   async handle(request: HostCommand): Promise<HostResult> {
     switch (request.operation) {
@@ -20,6 +22,15 @@ export class HostService {
       }
       case "private-network-access": {
         await this.privateNetworkAccess(request.destinations);
+        return null;
+      }
+      case "delete-workspace-files": {
+        let removal = this.deletingWorkspaces.get(request.workspaceId);
+        if (!removal) {
+          removal = this.deleteWorkspaceFiles(request.workspaceId).finally(() => { this.deletingWorkspaces.delete(request.workspaceId); });
+          this.deletingWorkspaces.set(request.workspaceId, removal);
+        }
+        await removal;
         return null;
       }
     }

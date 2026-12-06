@@ -14,6 +14,7 @@ import { inspectWorkspaceImage, resolveWorkspaceImage } from "@agents-in-the-clo
 import { prepareWorkspaceSystemd } from "./systemd.ts";
 import { closeWorkspaceHelperConnection, refreshWorkspaceHelper, requireRootInWorkspace, runInWorkspace, workspaceParentSocketDirectory } from "./helper.ts";
 import { createWorkspaceContainerLifecycle, workspaceConfigurationLabel } from "./container-lifecycle.ts";
+import { removeWorkspaceFiles, removeWorkspaceResources } from "./deletion.ts";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
 import { applySeedConfigManifest } from "./seed-config.ts";
@@ -76,11 +77,6 @@ async function createWorkspaceWorkDir(id: string): Promise<{ worktreePath: strin
   if (await Bun.file(worktreePath).exists()) throw new AgentsInTheCloudCoreError("workspace_source_exists", `workspace source already exists: ${worktreePath}`);
   await mkdir(worktreePath, { recursive: true });
   return { worktreePath, dockerHostWorktreePath };
-}
-
-async function deleteWorkspaceWorkDir(id: string): Promise<void> {
-  const runtime = getAgentsInTheCloudRuntimeContext();
-  await rm(agentsInTheCloudDataPath(runtime, "workspaces", id), { recursive: true, force: true });
 }
 
 async function inspectLabels(id: string): Promise<Record<string, string>> {
@@ -471,11 +467,10 @@ export async function createWorkspace(options: { id: string; events: AgentsInThe
       if (removed.exitCode !== 0 && !removed.stderr.includes("No such container")) throw new Error(removed.stderr.trim() || "could not remove failed workspace container");
       const networks = await requireDocker(["network", "ls", "--quiet", "--filter", `name=^${workspaceNetworkName(id).replaceAll(".", "\\.")}$`]);
       if (networks.stdout.trim()) await requireDocker(["network", "rm", workspaceNetworkName(id)]);
-      await events.emit("workspace_deleted", { workspaceId: id });
-      await rm(agentsInTheCloudDataPath(getAgentsInTheCloudRuntimeContext(), "workspace-sockets", id), { recursive: true, force: true });
       closeWorkspaceHelperConnection(id);
       await Promise.all((plan?.cleanup ?? []).map((cleanup) => cleanup()));
-      await deleteWorkspaceWorkDir(id);
+      await removeWorkspaceFiles(id);
+      await events.emit("workspace_deleted", { workspaceId: id });
     } catch (cleanupError) {
       throw new AggregateError([error, cleanupError], `workspace ${id} provisioning and cleanup failed; ownership records retained`);
     }
@@ -566,16 +561,12 @@ export async function deleteWorkspace(id: string, options: DeleteWorkspaceOption
     await options.events?.emit("workspace_delete_inspect", { workspaceId: id, issues });
     if (issues.length > 0) throw new AgentsInTheCloudCoreError("workspace_delete_blocked", formatDeleteBlockedMessage(id, issues), { workspaceId: id, issues });
   }
-  await options.events?.emit("workspace_deleting", { workspaceId: id });
-  if (containerExists) await requireDocker(["rm", "-f", "--volumes", workspaceContainerName(id)]);
-  const networks = await requireDocker(["network", "ls", "--quiet", "--filter", `name=^${workspaceNetworkName(id).replaceAll(".", "\\.")}$`]);
-  if (networks.stdout.trim()) await requireDocker(["network", "rm", workspaceNetworkName(id)]);
-  await retireWorkspaceId(id);
-  workspaceGatewayCache.delete(workspaceGatewayCacheKey(id));
-  await options.events?.emit("workspace_deleted", { workspaceId: id });
-  await rm(agentsInTheCloudDataPath(getAgentsInTheCloudRuntimeContext(), "workspace-sockets", id), { recursive: true, force: true });
-  closeWorkspaceHelperConnection(id);
-  await deleteWorkspaceWorkDir(id);
+  await removeWorkspaceResources(id, {
+    containerExists, container: workspaceContainerName(id), network: workspaceNetworkName(id), docker: requireDocker,
+    retire: () => retireWorkspaceId(id),
+    disconnect() { workspaceGatewayCache.delete(workspaceGatewayCacheKey(id)); closeWorkspaceHelperConnection(id); },
+    removeFiles: () => removeWorkspaceFiles(id), events: options.events,
+  });
   return null;
 }
 

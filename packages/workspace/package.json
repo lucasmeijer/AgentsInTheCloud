@@ -11,12 +11,13 @@
   },
   "dependencies": {
     "@agents-in-the-cloud/core": "workspace:*",
-    "@agents-in-the-cloud/observable-terminal": "workspace:*",
-    "@agents-in-the-cloud/shared": "workspace:*",
-    "@agents-in-the-cloud/workspace-image": "workspace:*",
-    "typebox": "^1.0.57",
     "@agents-in-the-cloud/design-system": "workspace:*",
     "@agents-in-the-cloud/git-hosting": "workspace:*",
-    "@agents-in-the-cloud/workspace-helper": "workspace:*"
+    "@agents-in-the-cloud/host": "workspace:*",
+    "@agents-in-the-cloud/observable-terminal": "workspace:*",
+    "@agents-in-the-cloud/shared": "workspace:*",
+    "@agents-in-the-cloud/workspace-helper": "workspace:*",
+    "@agents-in-the-cloud/workspace-image": "workspace:*",
+    "typebox": "^1.0.57"
   }
 }
