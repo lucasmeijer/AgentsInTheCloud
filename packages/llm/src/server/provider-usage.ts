@@ -7,6 +7,7 @@ import { fetchXaiSubscriptionUsage } from "./xai-subscription-usage.ts";
 import { fetchRadiusUsage } from "./radius-usage.ts";
 import { fetchGitHubCopilotSubscriptionUsage } from "./github-copilot-subscription-usage.ts";
 import { fetchOpenCodeGoSubscriptionUsage } from "./opencode-go-subscription-usage.ts";
+import { fetchAntigravitySubscriptionUsage } from "./antigravity-subscription-usage.ts";
 import { cheapestProviderModel, createPiModelRuntime, readStoredPiCredential } from "./pi-config-models.ts";
 import type { AuthResult } from "@earendil-works/pi-ai";
 import type { ModelRuntime } from "@earendil-works/pi-coding-agent";
@@ -21,6 +22,7 @@ export const supportedUsageProviders = [
   { id: "radius", label: "Radius", credential: "oauth" },
   { id: "github-copilot", label: "GitHub Copilot", credential: "oauth" },
   { id: "opencode-go", label: "OpenCode Go", credential: "api_key" },
+  { id: "antigravity", label: "Antigravity", credential: "oauth" },
 ] as const;
 export type UsageProvider = typeof supportedUsageProviders[number];
 
@@ -33,6 +35,7 @@ const subscriptionAdapters = {
   xai: (token) => fetchXaiSubscriptionUsage(token),
   radius: (token) => fetchRadiusUsage(token),
   "opencode-go": (token) => fetchOpenCodeGoSubscriptionUsage(token),
+  antigravity: (token) => fetchAntigravitySubscriptionUsage(token),
   "github-copilot": async () => {
     const credential = readStoredPiCredential("github-copilot");
     if (credential?.type !== "oauth") throw new SubscriptionUsageError("GitHub Copilot credentials are unavailable. Reconnect GitHub Copilot.");

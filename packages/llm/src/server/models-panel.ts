@@ -567,7 +567,8 @@ function oauthBrowserRedirectBody(flow: PendingOAuthFlow): string {
 
 function oauthCompleteBody(flow: PendingOAuthFlow): string {
   if (flow.verificationUri) return oauthDeviceCodeBody(flow, true);
-  return `<div class="settings-oauth-card">${oauthStatus("done", `${flow.label} connected`, "Pick the models you want below.")}</div>`;
+  const detail = flow.provider === "antigravity" ? "Antigravity CLI is ready to use." : "Pick the models you want below.";
+  return `<div class="settings-oauth-card">${oauthStatus("done", `${flow.label} connected`, detail)}</div>`;
 }
 
 function canSwitchToBrowserAuth(flow: PendingOAuthFlow): boolean {

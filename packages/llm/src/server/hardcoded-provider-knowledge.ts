@@ -57,13 +57,14 @@ export function getPopularModelRank(provider: string, id: string): number | unde
   return known && !known.has(id) ? hardcodedPopularModels.length : undefined;
 }
 
-export const popularProviderIds: readonly string[] = [...new Set(hardcodedPopularModels.map(({ provider }) => provider))]
+export const popularProviderIds: readonly string[] = [...new Set([...hardcodedPopularModels.map(({ provider }) => provider), "antigravity"])]
   .filter((provider) => getPopularProviderRank(provider) !== undefined)
   .sort((a, b) => getPopularProviderRank(a)! - getPopularProviderRank(b)!);
 
 export function getPopularProviderRank(provider: string): number | undefined {
   if (provider === "openai") return undefined;
   if (provider === "openai-codex") return 0;
+  if (provider === "antigravity") return hardcodedPopularModels.length;
   const rank = hardcodedPopularModels.findIndex((model) => model.provider === provider);
   return rank < 0 ? undefined : rank;
 }

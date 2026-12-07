@@ -41,24 +41,22 @@ export async function fetchAnthropicAccountSummary(accessToken: string, fetcher:
   return [account.email, plan, shared].filter(Boolean).join(" · ");
 }
 
-export async function fetchXaiAccountSummary(accessToken: string, fetcher: Fetcher = fetch): Promise<string> {
-  const response = await fetcher("https://auth.x.ai/oauth2/userinfo", {
+async function fetchEmailAccountSummary(url: string, label: string, accessToken: string, fetcher: Fetcher): Promise<string> {
+  const response = await fetcher(url, {
     headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
     signal: AbortSignal.timeout(10_000),
     redirect: "error",
   });
-  if (!response.ok) throw new Error(`xAI profile is unavailable (HTTP ${response.status}).`);
+  if (!response.ok) throw new Error(`${label} profile is unavailable (HTTP ${response.status}).`);
   return Value.Parse(emailSchema, await response.json()).email;
 }
 
-export async function fetchOpenAIAccountSummary(accessToken: string, fetcher: Fetcher = fetch): Promise<string> {
-  const response = await fetcher("https://api.openai.com/v1/me", {
-    headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
-    signal: AbortSignal.timeout(10_000),
-    redirect: "error",
-  });
-  if (!response.ok) throw new Error(`OpenAI profile is unavailable (HTTP ${response.status}).`);
-  return Value.Parse(emailSchema, await response.json()).email;
+export function fetchXaiAccountSummary(accessToken: string, fetcher: Fetcher = fetch): Promise<string> {
+  return fetchEmailAccountSummary("https://auth.x.ai/oauth2/userinfo", "xAI", accessToken, fetcher);
+}
+
+export function fetchOpenAIAccountSummary(accessToken: string, fetcher: Fetcher = fetch): Promise<string> {
+  return fetchEmailAccountSummary("https://api.openai.com/v1/me", "OpenAI", accessToken, fetcher);
 }
 
 export async function fetchRadiusAccountSummary(accessToken: string, fetcher: Fetcher = fetch): Promise<string> {
@@ -69,6 +67,10 @@ export async function fetchRadiusAccountSummary(accessToken: string, fetcher: Fe
   });
   if (!response.ok) throw new Error(`Radius context is unavailable (HTTP ${response.status}).`);
   return Value.Parse(radiusContextSchema, await response.json()).organization.name;
+}
+
+export function fetchAntigravityAccountSummary(accessToken: string, fetcher: Fetcher = fetch): Promise<string> {
+  return fetchEmailAccountSummary("https://www.googleapis.com/oauth2/v2/userinfo", "Antigravity", accessToken, fetcher);
 }
 
 export function cachedAccountSummaries(fetchSummary: (accessToken: string) => Promise<string>, now = () => Date.now()) {
@@ -92,6 +94,7 @@ const subscriptionAccountSummaries = new Map<string, (accessToken: string) => Pr
   ["anthropic", cachedAccountSummaries((accessToken) => fetchAnthropicAccountSummary(accessToken))],
   ["xai", cachedAccountSummaries((accessToken) => fetchXaiAccountSummary(accessToken))],
   ["radius", cachedAccountSummaries((accessToken) => fetchRadiusAccountSummary(accessToken))],
+  ["antigravity", cachedAccountSummaries((accessToken) => fetchAntigravityAccountSummary(accessToken))],
 ]);
 
 export async function providerAccountSummary(runtime: AccountRuntime, provider: string): Promise<string | undefined> {

@@ -12,9 +12,18 @@ import { codexAccountId } from "./codex-token.ts";
 const codexToken = "agents-in-the-cloud-subscription-codex-access";
 const codexAccount = "agents-in-the-cloud-subscription-codex-account";
 const anthropicToken = "agents-in-the-cloud-subscription-anthropic-access";
+const antigravityToken = "agents-in-the-cloud-subscription-antigravity-access";
+const antigravityHosts = [
+  "daily-cloudcode-pa.googleapis.com",
+  "cloudcode-pa.googleapis.com",
+  "aicode.googleapis.com",
+  "www.googleapis.com",
+  "openidconnect.googleapis.com",
+];
 // A nested installation's Pi gets these instead. Pi only treats Anthropic tokens
 // with this prefix as subscriptions, and reads the Codex account from the JWT.
 const nestedAnthropicToken = "sk-ant-oat01-agents-in-the-cloud-nested-anthropic-access";
+const nestedAntigravityToken = "agents-in-the-cloud-nested-antigravity-access";
 const nestedCodexToken = placeholderJwt({
   "https://api.openai.com/profile": { email: "subscription@agents-in-the-cloud.local" },
   "https://api.openai.com/auth": { chatgpt_account_id: codexAccount },
@@ -23,6 +32,7 @@ const neverExpires = 4070908800000;
 const nestedPiCredentials: JsonObject = {
   anthropic: { type: "oauth", access: nestedAnthropicToken, refresh: "", expires: neverExpires },
   "openai-codex": { type: "oauth", access: nestedCodexToken, refresh: "", expires: neverExpires, accountId: codexAccount },
+  antigravity: { type: "oauth", access: nestedAntigravityToken, refresh: "", expires: neverExpires },
 };
 
 function placeholderJwt(claims: JsonObject, signature: string): string {
@@ -35,7 +45,7 @@ export function registerSubscriptionCli(getRuntime: () => Promise<ModelRuntime>)
     if (auth?.source !== "OAuth" || !auth.auth.apiKey) throw new Error(`Connect a ${provider} subscription in AgentsInTheCloud to use this CLI.`);
     return auth.auth.apiKey;
   }
-  async function usesConnectedSubscription(request: Request, provider: "anthropic" | "openai-codex"): Promise<boolean> {
+  async function usesConnectedSubscription(request: Request, provider: "anthropic" | "openai-codex" | "antigravity"): Promise<boolean> {
     const auth = await (await getRuntime()).getAuth(provider);
     return auth?.source === "OAuth" && !!auth.auth.apiKey && request.headers.get("authorization") === `Bearer ${auth.auth.apiKey}`;
   }
@@ -64,6 +74,14 @@ export function registerSubscriptionCli(getRuntime: () => Promise<ModelRuntime>)
     observeAnthropicSubscriptionResponse(response.headers, inference && response.ok);
     return response;
   });
+  registerWorkspaceResponseTransform("antigravity-subscription-activity", async (response, request) => {
+    const url = new URL(request.url);
+    const inference = (url.hostname === "daily-cloudcode-pa.googleapis.com" || url.hostname === "cloudcode-pa.googleapis.com")
+      && /^\/v1internal:(?:streamGenerateContent|generateContent|internalAtomicAgenticChat|generateChat|streamGenerateChat)$/.test(url.pathname);
+    if (!inference || request.method !== "POST" || !response.ok) return response;
+    if (await usesConnectedSubscription(request, "antigravity")) recordSubscriptionInference("antigravity");
+    return response;
+  });
   registerWorkspaceSubscriptionSecrets({
     codexSubscription: { placeholder: codexToken, hosts: ["chatgpt.com", "api.openai.com"], value: "", resolve: () => subscriptionToken("openai-codex") },
     codexAccount: { placeholder: codexAccount, hosts: ["chatgpt.com", "api.openai.com"], value: "", resolve: async () => {
@@ -71,8 +89,10 @@ export function registerSubscriptionCli(getRuntime: () => Promise<ModelRuntime>)
       return codexAccountId(token);
     } },
     anthropicSubscription: { placeholder: anthropicToken, hosts: ["api.anthropic.com"], value: "", resolve: () => subscriptionToken("anthropic") },
+    antigravitySubscription: { placeholder: antigravityToken, hosts: antigravityHosts, value: "", resolve: () => subscriptionToken("antigravity") },
     nestedCodexSubscription: { placeholder: nestedCodexToken, hosts: ["chatgpt.com", "api.openai.com"], value: "", resolve: () => subscriptionToken("openai-codex") },
     nestedAnthropicSubscription: { placeholder: nestedAnthropicToken, hosts: ["api.anthropic.com"], value: "", resolve: () => subscriptionToken("anthropic") },
+    nestedAntigravitySubscription: { placeholder: nestedAntigravityToken, hosts: antigravityHosts, value: "", resolve: () => subscriptionToken("antigravity") },
   });
   registerSeededPiAuth(seededPiAuth);
 }
@@ -129,7 +149,22 @@ export function subscriptionCliFiles(): Array<{ provider: string; path: string; 
       // there is no local refresh credential; AgentsInTheCloud owns token refresh instead.
       claudeAiOauth: { accessToken: anthropicToken, refreshToken: null, expiresAt: neverExpires, scopes: ["user:inference", "user:profile"] },
     }) },
+    { provider: "antigravity", path: ".gemini/antigravity-cli/antigravity-oauth-token", marker: antigravityToken, content: JSON.stringify({
+      token: {
+        access_token: antigravityToken,
+        token_type: "Bearer",
+        refresh_token: "",
+        expiry: "2099-01-01T00:00:00Z",
+        expires_in: 3599,
+      },
+      auth_method: "consumer",
+      id_token_email: "subscription@agents-in-the-cloud.local",
+    }) },
   ];
+}
+
+export function hasSubscriptionCli(provider: string): boolean {
+  return subscriptionCliFiles().some((file) => file.provider === provider);
 }
 
 export async function installSubscriptionCli(workspaceId: string, runtime: ModelRuntime): Promise<void> {

@@ -9,6 +9,7 @@
     "@agents-in-the-cloud/agent": "workspace:*",
     "typebox": "^1.0.57",
     "@agents-in-the-cloud/core": "workspace:*",
+    "@agents-in-the-cloud/llm": "workspace:*",
     "@agents-in-the-cloud/shared": "workspace:*",
     "@agents-in-the-cloud/workspace": "workspace:*",
     "@agents-in-the-cloud/cli-agent": "workspace:*"
