@@ -18,6 +18,7 @@
       "name": "@agents-in-the-cloud/web",
       "dependencies": {
         "@agents-in-the-cloud/agent": "workspace:*",
+        "@agents-in-the-cloud/antigravity-agent": "workspace:*",
         "@agents-in-the-cloud/antigravity-cli-agent": "workspace:*",
         "@agents-in-the-cloud/artifact-preview": "workspace:*",
         "@agents-in-the-cloud/browser": "workspace:*",
@@ -79,12 +80,27 @@
         "typebox": "^1.0.57",
       },
     },
+    "packages/antigravity-agent": {
+      "name": "@agents-in-the-cloud/antigravity-agent",
+      "dependencies": {
+        "@agents-in-the-cloud/agent": "workspace:*",
+        "@agents-in-the-cloud/builtin-agent": "workspace:*",
+        "@agents-in-the-cloud/cli-agent": "workspace:*",
+        "@agents-in-the-cloud/core": "workspace:*",
+        "@agents-in-the-cloud/llm": "workspace:*",
+        "@agents-in-the-cloud/native-agent": "workspace:*",
+        "@agents-in-the-cloud/shared": "workspace:*",
+        "@agents-in-the-cloud/workspace": "workspace:*",
+        "typebox": "^1.0.57",
+      },
+    },
     "packages/antigravity-cli-agent": {
       "name": "@agents-in-the-cloud/antigravity-cli-agent",
       "dependencies": {
         "@agents-in-the-cloud/agent": "workspace:*",
         "@agents-in-the-cloud/cli-agent": "workspace:*",
         "@agents-in-the-cloud/core": "workspace:*",
+        "@agents-in-the-cloud/llm": "workspace:*",
         "@agents-in-the-cloud/shared": "workspace:*",
         "@agents-in-the-cloud/workspace": "workspace:*",
         "typebox": "^1.0.57",
@@ -576,6 +592,8 @@
   },
   "packages": {
     "@agents-in-the-cloud/agent": ["@agents-in-the-cloud/agent@workspace:packages/agent"],
+
+    "@agents-in-the-cloud/antigravity-agent": ["@agents-in-the-cloud/antigravity-agent@workspace:packages/antigravity-agent"],
 
     "@agents-in-the-cloud/antigravity-cli-agent": ["@agents-in-the-cloud/antigravity-cli-agent@workspace:packages/antigravity-cli-agent"],
 

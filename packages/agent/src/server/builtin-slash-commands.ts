@@ -1,4 +1,4 @@
-export type SlashCommandSource = "agents-in-the-cloud" | "codex" | "claude";
+export type SlashCommandSource = "agents-in-the-cloud" | "codex" | "claude" | "antigravity";
 
 export interface BuiltinSlashCommand {
   source: SlashCommandSource;
