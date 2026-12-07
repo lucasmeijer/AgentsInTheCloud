@@ -60,7 +60,7 @@ interface WorkspaceListResult { workspaces: Array<{ id: string; title: string | 
 export interface WorkspaceExecResult { exitCode: number; stdout: string; stderr: string; durationMs: number }
 type WorkspaceExecBufferResult = Omit<WorkspaceExecResult, "stdout"> & { stdout: Buffer }
 export interface WorkspaceCommandOptions { workdir?: string; user?: "agents-in-the-cloud" | "root"; stdin?: CommandInput }
-interface DeleteWorkspaceOptions { force?: boolean; events?: AgentsInTheCloudEventBus }
+interface DeleteWorkspaceOptions { helperImage: string; force?: boolean; events?: AgentsInTheCloudEventBus }
 
 function namespace(): string { return process.env.ATELIER_NAMESPACE || "host"; }
 export function generateWorkspaceId(): string { return crypto.randomUUID().replaceAll("-", "").slice(0, 8); }
@@ -403,7 +403,7 @@ function workspaceInitScript(plan: WorkspaceDockerPlan): string {
   ].join("\n");
 }
 
-export async function createWorkspace(options: { id: string; events: AgentsInTheCloudEventBus; init?: WorkspaceInitInstruction; context?: WorkspaceCreationContext; run: WorkspaceProvisionRun }): Promise<void> {
+export async function createWorkspace(options: { id: string; helperImage: string; events: AgentsInTheCloudEventBus; init?: WorkspaceInitInstruction; context?: WorkspaceCreationContext; run: WorkspaceProvisionRun }): Promise<void> {
   const { id, events, run } = options;
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(id)) throw invalidArguments(`invalid workspace id: ${id}`);
   if (await isRetiredWorkspaceId(id)) throw invalidArguments(`workspace id has been permanently retired and cannot be reused: ${id}`);
@@ -469,7 +469,7 @@ export async function createWorkspace(options: { id: string; events: AgentsInThe
       if (networks.stdout.trim()) await requireDocker(["network", "rm", workspaceNetworkName(id)]);
       closeWorkspaceHelperConnection(id);
       await Promise.all((plan?.cleanup ?? []).map((cleanup) => cleanup()));
-      await removeWorkspaceFiles(id);
+      await removeWorkspaceFiles(id, options.helperImage);
       await events.emit("workspace_deleted", { workspaceId: id });
     } catch (cleanupError) {
       throw new AggregateError([error, cleanupError], `workspace ${id} provisioning and cleanup failed; ownership records retained`);
@@ -545,7 +545,7 @@ export async function listWorkspaces(options: { inspectImages?: boolean; events?
   return { workspaces };
 }
 
-export async function deleteWorkspace(id: string, options: DeleteWorkspaceOptions = {}): Promise<null> {
+export async function deleteWorkspace(id: string, options: DeleteWorkspaceOptions): Promise<null> {
   assertValidWorkspaceId(id);
   let containerExists = true;
   if (options.force) {
@@ -565,7 +565,7 @@ export async function deleteWorkspace(id: string, options: DeleteWorkspaceOption
     containerExists, container: workspaceContainerName(id), network: workspaceNetworkName(id), docker: requireDocker,
     retire: () => retireWorkspaceId(id),
     disconnect() { workspaceGatewayCache.delete(workspaceGatewayCacheKey(id)); closeWorkspaceHelperConnection(id); },
-    removeFiles: () => removeWorkspaceFiles(id), events: options.events,
+    removeFiles: () => removeWorkspaceFiles(id, options.helperImage), events: options.events,
   });
   return null;
 }

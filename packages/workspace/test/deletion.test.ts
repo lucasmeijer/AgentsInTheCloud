@@ -1,49 +1,41 @@
-import { expect, test } from "bun:test";
-import { chmod, link, lstat, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { afterEach, expect, test } from "bun:test";
+import { lstat, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createAgentsInTheCloudEventBus } from "@agents-in-the-cloud/core";
-import { removeLocalWorkspaceDirectory, removeWorkspaceResources } from "../src/deletion.ts";
+import { removeWorkspaceFiles, removeWorkspaceResources } from "../src/deletion.ts";
 
-test.skipIf(process.getuid?.() === 0)("non-root cleanup removes nested read-only and unsearchable Wine prefix directories", async () => {
-  expect(process.getuid?.()).not.toBe(0);
-  const root = await mkdtemp(join(tmpdir(), "workspace-readonly-"));
-  const prefix = join(root, "workspace", "work", "prefix-template");
-  const nested = join(prefix, "drive_c", "users", "steamuser");
-  try {
-    await mkdir(nested, { recursive: true });
-    await writeFile(join(nested, "profile"), "fixture");
-    await chmod(nested, 0o000);
-    await chmod(join(prefix, "drive_c", "users"), 0o555);
-    await chmod(join(prefix, "drive_c"), 0o555);
-    await chmod(prefix, 0o555);
-    await expect(rm(join(root, "workspace"), { recursive: true, force: true })).rejects.toThrow();
-    await removeLocalWorkspaceDirectory(join(root, "workspace"));
-    await expect(lstat(join(root, "workspace"))).rejects.toMatchObject({ code: "ENOENT" });
-    await removeLocalWorkspaceDirectory(join(root, "workspace"));
-  } finally { await removeLocalWorkspaceDirectory(root); }
+const environment = { data: process.env.ATELIER_DATA_DIR, dockerHost: process.env.ATELIER_DOCKER_HOST_DATA_DIR };
+afterEach(() => {
+  for (const [name, value] of [["ATELIER_DATA_DIR", environment.data], ["ATELIER_DOCKER_HOST_DATA_DIR", environment.dockerHost]] as const) {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  }
 });
 
-test("local cleanup unlinks symlinks and hard links without changing outside data or permissions", async () => {
-  const root = await mkdtemp(join(tmpdir(), "workspace-links-"));
-  const outside = join(root, "outside");
-  const workspace = join(root, "workspace");
+test("a root helper container removes the workspace's files on its own filesystem, using Docker host paths", async () => {
+  const root = await mkdtemp(join(tmpdir(), "workspace-files-"));
+  process.env.ATELIER_DATA_DIR = root;
+  process.env.ATELIER_DOCKER_HOST_DATA_DIR = "/docker-host/data";
+  const calls: string[][] = [];
+  const docker = async (args: string[]) => { calls.push(args); return { stdout: "", stderr: "", exitCode: 0 }; };
   try {
-    await mkdir(outside);
-    await mkdir(workspace);
-    await writeFile(join(outside, "keep"), "important", { mode: 0o400 });
-    await link(join(outside, "keep"), join(workspace, "hard-link"));
-    await symlink(outside, join(workspace, "outside"));
-    await symlink("..", join(workspace, "parent"));
-    await chmod(outside, 0o555);
-    await removeLocalWorkspaceDirectory(workspace);
-    expect(await readFile(join(outside, "keep"), "utf8")).toBe("important");
-    expect((await stat(outside)).mode & 0o777).toBe(0o555);
-    expect((await stat(join(outside, "keep"))).mode & 0o777).toBe(0o400);
-    await symlink(outside, workspace);
-    await removeLocalWorkspaceDirectory(workspace);
-    expect(await readFile(join(outside, "keep"), "utf8")).toBe("important");
-  } finally { await removeLocalWorkspaceDirectory(root); }
+    await removeWorkspaceFiles("01234567", "helper:image", docker);
+    expect(calls).toEqual([]);
+    await mkdir(join(root, "workspaces", "01234567"), { recursive: true });
+    await removeWorkspaceFiles("01234567", "helper:image", docker);
+    await mkdir(join(root, "workspace-sockets", "01234567"), { recursive: true });
+    await removeWorkspaceFiles("01234567", "helper:image", docker);
+    expect(calls).toEqual([
+      ["run", "--rm", "--pull=never", "--network=none", "--user", "root", "--entrypoint", "rm",
+        "--mount", "type=bind,src=/docker-host/data/workspaces,dst=/remove/workspaces",
+        "helper:image", "--recursive", "--force", "--one-file-system", "--", "/remove/workspaces/01234567"],
+      ["run", "--rm", "--pull=never", "--network=none", "--user", "root", "--entrypoint", "rm",
+        "--mount", "type=bind,src=/docker-host/data/workspace-sockets,dst=/remove/workspace-sockets",
+        "--mount", "type=bind,src=/docker-host/data/workspaces,dst=/remove/workspaces",
+        "helper:image", "--recursive", "--force", "--one-file-system", "--", "/remove/workspace-sockets/01234567", "/remove/workspaces/01234567"],
+    ]);
+  } finally { await rm(root, { recursive: true, force: true }); }
 });
 
 test("deletion retries after partial removal without announcing completion until files are gone", async () => {
@@ -70,7 +62,7 @@ test("deletion retries after partial removal without announcing completion until
     async removeFiles() {
       await rm(join(root, "partial"), { force: true });
       if (fail) throw new Error("cleanup interrupted");
-      await removeLocalWorkspaceDirectory(root);
+      await rm(root, { recursive: true, force: true });
     },
   });
   try {
@@ -80,5 +72,5 @@ test("deletion retries after partial removal without announcing completion until
     fail = false;
     await remove();
     expect(calls.slice(5)).toEqual(["deleting", "retired", "disconnected", "deleted"]);
-  } finally { await removeLocalWorkspaceDirectory(root); }
+  } finally { await rm(root, { recursive: true, force: true }); }
 });

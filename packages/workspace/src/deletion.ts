@@ -1,33 +1,20 @@
-import { chmod, lstat, readdir, rmdir, rm } from "node:fs/promises";
-import { join } from "node:path";
-import { agentsInTheCloudDataPath, getAgentsInTheCloudRuntimeContext, type AgentsInTheCloudEventBus, type requireDocker } from "@agents-in-the-cloud/core";
-import { hostAvailable, hostRequest } from "@agents-in-the-cloud/host/connection";
+import { existsSync } from "node:fs";
+import { agentsInTheCloudDataPath, dockerHostAgentsInTheCloudDataPath, getAgentsInTheCloudRuntimeContext, requireDocker, type AgentsInTheCloudEventBus } from "@agents-in-the-cloud/core";
 
-export async function removeLocalWorkspaceDirectory(path: string, device?: number): Promise<void> {
-  const stat = await lstat(path).catch((error: NodeJS.ErrnoException) => {
-    if (error.code === "ENOENT") return undefined;
-    throw error;
-  });
-  if (!stat) return;
-  if (stat.isDirectory()) {
-    if (device !== undefined && stat.dev !== device) throw new Error(`Cannot remove a mounted workspace directory: ${path}`);
-    await chmod(path, (stat.mode & 0o777) | 0o700);
-    for (const entry of await readdir(path)) await removeLocalWorkspaceDirectory(join(path, entry), stat.dev);
-    await rmdir(path);
-  } else {
-    await rm(path, { force: true });
-  }
-}
+const workspaceFileDirectories = ["workspace-sockets", "workspaces"] as const;
 
-export async function removeWorkspaceFiles(id: string): Promise<void> {
+/** Workspaces leave root-owned and read-only files behind, which this non-root process can't
+ * delete. A root helper container from `image` removes them, staying on the workspace's own
+ * filesystem so it never follows a mount out of it. */
+export async function removeWorkspaceFiles(id: string, image: string, docker = requireDocker): Promise<void> {
   const runtime = getAgentsInTheCloudRuntimeContext();
-  if (runtime.dockerHostAgentsInTheCloudDataDir === "/data/app" && hostAvailable()) {
-    await hostRequest({ operation: "delete-workspace-files", workspaceId: id });
-    return;
-  }
-  for (const directory of ["workspace-sockets", "workspaces"]) {
-    await removeLocalWorkspaceDirectory(agentsInTheCloudDataPath(runtime, directory, id));
-  }
+  const directories = workspaceFileDirectories.filter(directory => existsSync(agentsInTheCloudDataPath(runtime, directory, id)));
+  if (!directories.length) return;
+  await docker([
+    "run", "--rm", "--pull=never", "--network=none", "--user", "root", "--entrypoint", "rm",
+    ...directories.flatMap(directory => ["--mount", `type=bind,src=${dockerHostAgentsInTheCloudDataPath(runtime, directory)},dst=/remove/${directory}`]),
+    image, "--recursive", "--force", "--one-file-system", "--", ...directories.map(directory => `/remove/${directory}/${id}`),
+  ]);
 }
 
 export async function removeWorkspaceResources(id: string, options: {

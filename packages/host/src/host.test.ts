@@ -35,7 +35,7 @@ test("disk and inode usage validate df output", () => {
   expect(filesystemUsage("Filesystem Inodes IUsed IFree IUse% Mounted on\n/dev/loop0 0 0 0 - /data")).toBeNull();
   expect(() => filesystemUsage("broken")).toThrow();
 });
-test("control boundary rejects generic process operations", () => {
+test("control boundary rejects every operation but sampling and private network access", () => {
   for (const operation of ["exec", "list", "create", "terminate", "attach"]) {
     expect(() => parseHostRequest(JSON.stringify({ operation, id: `host-${crypto.randomUUID()}` }))).toThrow();
   }
