@@ -2,7 +2,7 @@ import { prepareCliAgentConnection } from "@agents-in-the-cloud/agent/server";
 import { agentsInTheCloudSystemPrompt } from "@agents-in-the-cloud/agent/server/system-prompt";
 import { checkedWorkspaceShell, managedCliLaunchScript, type CliModelSettings } from "@agents-in-the-cloud/cli-agent/server";
 import type { JsonObject } from "@agents-in-the-cloud/core";
-import { createPiModelRuntime, installSubscriptionCli, requireProviderSubscription } from "@agents-in-the-cloud/llm/server";
+import { createPiModelRuntime, installAntigravitySubscriptionAuth, requireProviderSubscription } from "@agents-in-the-cloud/llm/server";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
 
@@ -26,9 +26,17 @@ export async function requireSetup(): Promise<void> {
   await requireProviderSubscription(await createPiModelRuntime(), "antigravity", "Antigravity");
 }
 
+export function antigravityAppDataName(agentId: string): string {
+  return `agents-in-the-cloud/${agentId}`;
+}
+
+export function antigravityAppDataDirectory(agentId: string): string {
+  return `/home/agents-in-the-cloud/.gemini/${antigravityAppDataName(agentId)}`;
+}
+
 export async function prepareAntigravity(workspaceId: string, agentId: string): Promise<{ mcp: { url: string; token: string }; instructions: string }> {
   const [, connection] = await Promise.all([
-    installSubscriptionCli(workspaceId, await createPiModelRuntime()),
+    installAntigravitySubscriptionAuth(workspaceId, antigravityAppDataDirectory(agentId), await createPiModelRuntime()),
     prepareCliAgentConnection(workspaceId, agentId, agentsInTheCloudSystemPrompt),
     checkedWorkspaceShell(workspaceId, managedCliLaunchScript({ agent: "agy", args: ["--version"] })),
   ]);

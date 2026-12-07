@@ -76,8 +76,8 @@ export function registerSubscriptionCli(getRuntime: () => Promise<ModelRuntime>)
   });
   registerWorkspaceResponseTransform("antigravity-subscription-activity", async (response, request) => {
     const url = new URL(request.url);
-    const inference = (url.hostname === "daily-cloudcode-pa.googleapis.com" || url.hostname === "cloudcode-pa.googleapis.com")
-      && /^\/v1internal:(?:streamGenerateContent|generateContent|internalAtomicAgenticChat|generateChat|streamGenerateChat)$/.test(url.pathname);
+    const inference = (url.hostname === "daily-cloudcode-pa.googleapis.com" || url.hostname === "cloudcode-pa.googleapis.com" || url.hostname === "aicode.googleapis.com")
+      && /:(?:streamGenerateContent|generateContent|internalAtomicAgenticChat|generateChat|streamGenerateChat)$/.test(url.pathname);
     if (!inference || request.method !== "POST" || !response.ok) return response;
     if (await usesConnectedSubscription(request, "antigravity")) recordSubscriptionInference("antigravity");
     return response;
@@ -189,6 +189,10 @@ export async function installCodexSubscriptionAuth(workspaceId: string, codexHom
 
 export async function installClaudeSubscriptionAuth(workspaceId: string, configDirectory: string, runtime: Pick<ModelRuntime, "listCredentials">): Promise<void> {
   await installAppOwnedSubscriptionAuth(workspaceId, "anthropic", "Claude", `${configDirectory}/.credentials.json`, runtime);
+}
+
+export async function installAntigravitySubscriptionAuth(workspaceId: string, appDataDirectory: string, runtime: Pick<ModelRuntime, "listCredentials">): Promise<void> {
+  await installAppOwnedSubscriptionAuth(workspaceId, "antigravity", "Antigravity", `${appDataDirectory}/antigravity-oauth-token`, runtime);
 }
 
 async function installAppOwnedSubscriptionAuth(workspaceId: string, provider: string, label: string, path: string, runtime: Pick<ModelRuntime, "listCredentials">): Promise<void> {

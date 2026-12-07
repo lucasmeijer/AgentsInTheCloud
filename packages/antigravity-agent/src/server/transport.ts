@@ -2,16 +2,17 @@ import { createInterface } from "node:readline";
 import { Readable } from "node:stream";
 import { resolveWorkspace, startInWorkspace, workspaceExitStatus, workspaceRoot } from "@agents-in-the-cloud/workspace";
 import { AcpRpc, type AcpNotification } from "./acp.ts";
-import { agyExecutable } from "./setup.ts";
+import { agyExecutable, antigravityAppDataName } from "./setup.ts";
 
 export async function openAntigravityTransport(
   workspaceId: string,
+  agentId: string,
   onNotification: (notification: AcpNotification) => void,
   onFailed: (error: Error) => void,
 ) {
   await resolveWorkspace(workspaceId);
   const child = startInWorkspace(workspaceId, {
-    argv: [agyExecutable, "acp", "--dangerously-skip-permissions"],
+    argv: [agyExecutable, "acp", "--dangerously-skip-permissions", "--app-data-dir", antigravityAppDataName(agentId)],
     user: "agents-in-the-cloud",
     workdir: workspaceRoot,
     stdin: true,

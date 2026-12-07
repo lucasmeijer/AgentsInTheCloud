@@ -4,7 +4,7 @@ import type { BuiltinSlashCommand } from "@agents-in-the-cloud/agent/server/buil
 import { listPromptOnlyTemplates } from "@agents-in-the-cloud/agent/server/prompt-templates";
 import { renderSlashCommandCatalog } from "@agents-in-the-cloud/agent/server/slash-commands";
 import { createKeyedOperationQueue, invalidArguments, type AgentsInTheCloudEventBus, type JsonObject, type JsonValue } from "@agents-in-the-cloud/core";
-import { parseModelRef, type ComposerModelOption } from "@agents-in-the-cloud/llm/server";
+import { parseModelRef, recordSubscriptionInference, type ComposerModelOption } from "@agents-in-the-cloud/llm/server";
 import { createNativeAgents, type NativeAgentRuntime } from "@agents-in-the-cloud/native-agent/server";
 import { createLivePresentation, type WorkspaceAgentInput } from "@agents-in-the-cloud/shared";
 import { workspaceRoot } from "@agents-in-the-cloud/workspace";
@@ -145,6 +145,7 @@ export class AntigravityRuntime implements NativeAgentRuntime {
 
         const transport = await openAntigravityTransport(
           this.workspaceId,
+          this.agentId,
           notification => this.handleNotification(notification),
           error => {
             if (this.disposed || this.transport !== transport) return;
@@ -287,6 +288,7 @@ export class AntigravityRuntime implements NativeAgentRuntime {
           sessionId: this.record.sessionId,
           prompt,
         }));
+        recordSubscriptionInference("antigravity");
         this.state.finishTurn(turn, result);
       } catch (error) {
         this.state.failTurn(turn, error instanceof Error ? error.message : String(error));

@@ -8,7 +8,7 @@ export { estimatedTimeToHitLimitSeconds, type PacedUsageWindow } from "./usage-w
 export { recordSubscriptionInference, providersInLastInferenceWindow, selectSubscriptionLimit } from "./recent-subscription-activity.ts";
 export { connectedUsageProviders, getProviderUsageOverview, hasUsageLimits, providerUsageFrameId, supportedUsageProviders, type ProviderUsageOverview } from "./provider-usage.ts";
 
-export { installSubscriptionCli, installCodexSubscriptionAuth, installClaudeSubscriptionAuth } from "./subscription-cli.ts";
+export { installSubscriptionCli, installCodexSubscriptionAuth, installClaudeSubscriptionAuth, installAntigravitySubscriptionAuth } from "./subscription-cli.ts";
 export { renderSharedComposerSelections, renderLaunchModelSettings, renderReadOnlyLaunchModelSettings, modelThinkingLevels, type ComposerModelOption } from "./model-picker.ts";
 export { modelUnavailableReason, providerAvailability } from "./provider-availability.ts";
 export { requireProviderSubscription, usesProviderSubscription } from "./subscription.ts";
