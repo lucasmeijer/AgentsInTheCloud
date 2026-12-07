@@ -383,7 +383,7 @@ export function createAntigravityAgents(getEvents: () => AgentsInTheCloudEventBu
     store: createAntigravityStore,
     settings,
     newRecord: selected => ({
-      id: `antigravity-${crypto.randomUUID().slice(0, 8)}`,
+      id: crypto.randomUUID(),
       title: label,
       sessionId: "",
       model: selected.model,
