@@ -68,6 +68,7 @@ test("Antigravity model settings render launch pickers, validate choices, and pe
       };
       mock.module("@agents-in-the-cloud/llm/server", () => ({
         ...llm,
+        createPiModelRuntime: async () => ({}),
         getAntigravityModelCatalog: async () => catalog,
       }));
       const { createAntigravityModelSettings } = await import(${JSON.stringify(join(import.meta.dir, "../src/server/model-settings.ts"))});

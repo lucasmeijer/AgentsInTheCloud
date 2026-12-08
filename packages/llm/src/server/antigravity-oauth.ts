@@ -9,6 +9,17 @@ const tokenEndpoint = "https://oauth2.googleapis.com/token";
 const redirectUri = "https://antigravity.google/oauth-callback";
 const clientId = "1071006060591-tmhssin2h21lcre235vtolojh4g403ep.apps.googleusercontent.com";
 const clientSecret = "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";
+export const antigravityCloudCodeBaseUrl = "https://daily-cloudcode-pa.googleapis.com";
+const antigravityUserAgent = "antigravity/cli/1.5.25";
+
+export function antigravityCloudCodeHeaders(accessToken: string) {
+  return {
+    Authorization: `Bearer ${accessToken}`,
+    "Content-Type": "application/json",
+    Accept: "application/json",
+    "User-Agent": antigravityUserAgent,
+  };
+}
 const scopes = [
   "https://www.googleapis.com/auth/cloud-platform",
   "https://www.googleapis.com/auth/userinfo.email",

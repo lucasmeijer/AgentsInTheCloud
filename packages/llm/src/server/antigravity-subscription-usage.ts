@@ -1,8 +1,6 @@
 import { Type, type Static } from "typebox";
+import { antigravityCloudCodeBaseUrl, antigravityCloudCodeHeaders } from "./antigravity-oauth.ts";
 import { fetchSubscriptionUsageJson, subscriptionUsageMessages, type Fetcher, type SubscriptionUsage } from "./subscription-usage.ts";
-
-const cloudCodeBaseUrl = "https://daily-cloudcode-pa.googleapis.com";
-const antigravityUserAgent = "antigravity/cli/1.5.25";
 
 const loadCodeAssistSchema = Type.Object({
   cloudaicompanionProject: Type.Optional(Type.String({ minLength: 1 })),
@@ -49,14 +47,9 @@ function parseResetTime(resetTime: string | undefined): string | null {
 
 export async function fetchAntigravitySubscriptionUsage(accessToken: string, fetcher: Fetcher = fetch): Promise<SubscriptionUsage> {
   const messages = subscriptionUsageMessages("Antigravity");
-  const headers = {
-    Authorization: `Bearer ${accessToken}`,
-    "Content-Type": "application/json",
-    Accept: "application/json",
-    "User-Agent": antigravityUserAgent,
-  };
+  const headers = antigravityCloudCodeHeaders(accessToken);
   const codeAssist = await fetchSubscriptionUsageJson(
-    `${cloudCodeBaseUrl}/v1internal:loadCodeAssist`,
+    `${antigravityCloudCodeBaseUrl}/v1internal:loadCodeAssist`,
     { method: "POST", headers, body: JSON.stringify({ metadata: { ideType: "ANTIGRAVITY" } }) },
     loadCodeAssistSchema,
     messages,
@@ -64,7 +57,7 @@ export async function fetchAntigravitySubscriptionUsage(accessToken: string, fet
   );
   const project = codeAssist.cloudaicompanionProject;
   const summary = await fetchSubscriptionUsageJson(
-    `${cloudCodeBaseUrl}/v1internal:retrieveUserQuotaSummary`,
+    `${antigravityCloudCodeBaseUrl}/v1internal:retrieveUserQuotaSummary`,
     { method: "POST", headers, body: JSON.stringify(project ? { project } : {}) },
     quotaSummarySchema,
     messages,

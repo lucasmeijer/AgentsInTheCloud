@@ -16,7 +16,7 @@ export const agentsInTheCloudServerModule = createCliAgentModule({
   settings: antigravityCliModelSettings,
   prepareWorkspace: async (workspaceId) => installSubscriptionCli(workspaceId, await createPiModelRuntime()),
   prepareSession: prepareAntigravitySession,
-  launchScript: (input, imagePaths, settings, session) => antigravityLaunchScript(input, imagePaths, settings, session),
+  launchScript: antigravityLaunchScript,
   resumeScript: async (workspaceId, settings, session) => antigravityLaunchScript(emptyAgentInput(), [], settings, session, await antigravityConversationId(workspaceId, session.id)),
   loadTranscript: loadAntigravityTranscript,
   historyFiles: antigravityHistoryFiles,

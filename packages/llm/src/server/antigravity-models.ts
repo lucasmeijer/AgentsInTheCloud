@@ -3,12 +3,10 @@ import { ModelsError } from "@earendil-works/pi-ai";
 import type { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import { Type, type Static, type TSchema } from "typebox";
 import { Value } from "typebox/value";
-import { createPiModelRuntime } from "./pi-config-models.ts";
+import { antigravityCloudCodeBaseUrl, antigravityCloudCodeHeaders } from "./antigravity-oauth.ts";
 import { usesProviderSubscription } from "./subscription.ts";
 import type { Fetcher } from "./subscription-usage.ts";
 
-const cloudCodeBaseUrl = "https://daily-cloudcode-pa.googleapis.com";
-const antigravityUserAgent = "antigravity/cli/1.5.25";
 const cacheTtlMs = 5 * 60_000;
 
 const loadCodeAssistSchema = Type.Object({
@@ -17,7 +15,6 @@ const loadCodeAssistSchema = Type.Object({
 
 const thinkingLevelSchema = Type.Object({
   thinkingSuffix: Type.String({ minLength: 1 }),
-  thinkingDisplayName: Type.Optional(Type.String()),
 });
 
 const groupedModelSchema = Type.Object({
@@ -68,12 +65,7 @@ async function fetchAntigravityJson<Schema extends TSchema>(
 ): Promise<Static<Schema>> {
   const response = await fetcher(url, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      "User-Agent": antigravityUserAgent,
-    },
+    headers: antigravityCloudCodeHeaders(accessToken),
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(10_000),
     redirect: "error",
@@ -86,16 +78,14 @@ async function fetchAntigravityJson<Schema extends TSchema>(
 
 function normalizeAntigravityModelCatalog(payload: Static<typeof fetchAvailableModelsSchema>): AntigravityModelCatalog {
   const groupedModels = payload.groupedModels ?? {};
-  const variantToGroup = new Map<string, { baseId: string; thinkingLevel: string }>();
+  const variantToBase = new Map<string, string>();
   for (const [baseId, group] of Object.entries(groupedModels)) {
     for (const level of group.supportedThinkingLevels ?? []) {
-      variantToGroup.set(`${baseId}-${level.thinkingSuffix}`, { baseId, thinkingLevel: level.thinkingSuffix });
+      variantToBase.set(`${baseId}-${level.thinkingSuffix}`, baseId);
     }
   }
 
-  const defaultVariant = payload.defaultAgentModelId ? variantToGroup.get(payload.defaultAgentModelId) : undefined;
-  const defaultModelId = defaultVariant?.baseId ?? payload.defaultAgentModelId;
-
+  const defaultModelId = payload.defaultAgentModelId ? variantToBase.get(payload.defaultAgentModelId) ?? payload.defaultAgentModelId : undefined;
   const orderedIds = (payload.agentModelSorts ?? []).flatMap((sort) =>
     (sort.groups ?? []).flatMap((group) => group.modelIds ?? []),
   );
@@ -110,9 +100,9 @@ function normalizeAntigravityModelCatalog(payload: Static<typeof fetchAvailableM
 
   if (orderedIds.length) {
     for (const variantId of orderedIds) {
-      const grouped = variantToGroup.get(variantId);
-      if (grouped) {
-        addGroupedModel(grouped.baseId);
+      const baseId = variantToBase.get(variantId);
+      if (baseId) {
+        addGroupedModel(baseId);
       } else if (!seen.has(variantId)) {
         const entry = payload.models?.[variantId];
         seen.set(variantId, { id: variantId, name: entry?.displayName?.trim() || variantId, thinkingLevels: [] });
@@ -130,7 +120,7 @@ function normalizeAntigravityModelCatalog(payload: Static<typeof fetchAvailableM
 
 export async function fetchAntigravityModelCatalog(accessToken: string, fetcher: Fetcher = fetch): Promise<AntigravityModelCatalog> {
   const codeAssist = await fetchAntigravityJson(
-    `${cloudCodeBaseUrl}/v1internal:loadCodeAssist`,
+    `${antigravityCloudCodeBaseUrl}/v1internal:loadCodeAssist`,
     { metadata: { ideType: "ANTIGRAVITY" } },
     accessToken,
     loadCodeAssistSchema,
@@ -138,7 +128,7 @@ export async function fetchAntigravityModelCatalog(accessToken: string, fetcher:
   );
   const project = codeAssist.cloudaicompanionProject;
   const available = await fetchAntigravityJson(
-    `${cloudCodeBaseUrl}/v1internal:fetchAvailableModels`,
+    `${antigravityCloudCodeBaseUrl}/v1internal:fetchAvailableModels`,
     project ? { project } : {},
     accessToken,
     fetchAvailableModelsSchema,
@@ -156,16 +146,15 @@ export function forgetAntigravityModelCatalog(): void {
 }
 
 export async function getAntigravityModelCatalog(
-  runtime?: AntigravityCatalogRuntime,
+  runtime: AntigravityCatalogRuntime,
   options: { fetcher?: Fetcher; now?: () => number } = {},
 ): Promise<AntigravityAvailableModels> {
-  const resolvedRuntime = runtime ?? await createPiModelRuntime();
-  if (!resolvedRuntime.getProviderAuthStatus("antigravity").configured || !await usesProviderSubscription(resolvedRuntime, "antigravity")) {
+  if (!runtime.getProviderAuthStatus("antigravity").configured || !await usesProviderSubscription(runtime, "antigravity")) {
     return { connected: false, models: [] };
   }
   let token: string | undefined;
   try {
-    token = (await resolvedRuntime.getAuth("antigravity", { signal: AbortSignal.timeout(10_000) }))?.auth.apiKey;
+    token = (await runtime.getAuth("antigravity", { signal: AbortSignal.timeout(10_000) }))?.auth.apiKey;
   } catch (error) {
     if (error instanceof ModelsError && error.code === "oauth") return { connected: false, models: [] };
     throw error;
