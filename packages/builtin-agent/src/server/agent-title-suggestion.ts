@@ -1,10 +1,9 @@
 import { createKeyedOperationQueue, type AgentsInTheCloudEventBus } from "@agents-in-the-cloud/core";
 import { errorMessage } from "@agents-in-the-cloud/shared";
 import { getWorkspaceTitle, listWorkspaces, setWorkspaceTitle } from "@agents-in-the-cloud/workspace";
-import { resolveNewWorkspaceAgentModel } from "@agents-in-the-cloud/agent/server/model-state";
 import { cheapestAvailableProviderModel, createPiModelRuntime, type ModelRef } from "@agents-in-the-cloud/llm/server";
 import { listWorkspaceAgents, setWorkspaceAgentTitle, untitledAgentTitle, type WorkspaceAgentInfo } from "./agent-store.ts";
-import { agentTitleRequestOptions, normalizeSlug, promptFor, textFromResponse } from "@agents-in-the-cloud/agent/server/slug-suggestion";
+import { agentTitleRequestOptions, normalizeSlug, promptFor, textFromResponse, titleModelProvider } from "@agents-in-the-cloud/agent/server/slug-suggestion";
 
 export function createAutomaticWorkspaceNamingGate() {
   const active = new Set<string>();
@@ -96,9 +95,9 @@ function suggestAgentTitle(agent: { workspaceId: string; agentId?: string }, use
         if (!currentAgent) throw new Error(`Agent not found: ${agent.agentId}`);
         if (currentAgent.title !== untitledAgentTitle) return true;
       } else if (await getWorkspaceTitle(agent.workspaceId) !== null) return true;
-      if (!titleModelRef && !agent.agentId) titleModelRef = await resolveNewWorkspaceAgentModel();
-      if (!titleModelRef) return fail(undefined, "agent model is not selected");
       const runtime = await createPiModelRuntime();
+      if (titleModelRef || !agent.agentId) titleModelRef = await titleModelProvider(runtime, titleModelRef);
+      if (!titleModelRef) return fail(undefined, "agent model is not selected");
       const model = await cheapestAvailableProviderModel(runtime, titleModelRef.provider);
       if (!model) return fail(titleModelRef, "provider has no models available");
       titleModelRef = { provider: model.provider, id: model.id };

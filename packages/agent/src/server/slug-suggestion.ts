@@ -1,5 +1,6 @@
 import { resolveNewWorkspaceAgentModel } from "./model-state.ts";
-import { cheapestAvailableProviderModel, createPiModelRuntime, type ModelRef } from "@agents-in-the-cloud/llm/server";
+import { availableProviderModels, cheapestAvailableProviderModel, createPiModelRuntime, type ModelRef } from "@agents-in-the-cloud/llm/server";
+import type { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import { clampThinkingLevel, type Api, type Model, type ThinkingLevel } from "@earendil-works/pi-ai";
 
 /**
@@ -42,11 +43,20 @@ export function normalizeSlug(value: string): string | undefined {
   return slug || undefined;
 }
 
+/**
+ * Names come from the cheapest model of the Agent's provider. Providers that only run
+ * through their CLI (Antigravity) have no models here, so those name with the default model.
+ */
+export async function titleModelProvider(runtime: Pick<ModelRuntime, "getAvailable" | "checkAuth">, agentModel?: ModelRef): Promise<ModelRef | undefined> {
+  if (agentModel && (await availableProviderModels(runtime, agentModel.provider)).length) return agentModel;
+  return await resolveNewWorkspaceAgentModel();
+}
+
 export async function suggestAgentSlug(userPrompt: string, selectedModel?: ModelRef): Promise<string | undefined> {
   if (!userPrompt.trim()) return undefined;
-  const modelRef = selectedModel ?? await resolveNewWorkspaceAgentModel();
-  if (!modelRef) return undefined;
   const runtime = await createPiModelRuntime();
+  const modelRef = await titleModelProvider(runtime, selectedModel);
+  if (!modelRef) return undefined;
   const model = await cheapestAvailableProviderModel(runtime, modelRef.provider);
   if (!model || !(await runtime.checkAuth(model.provider))) return undefined;
   const response = await runtime.completeSimple(model, {
