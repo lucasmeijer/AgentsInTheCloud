@@ -5,14 +5,14 @@ import { listPromptOnlyTemplates } from "@agents-in-the-cloud/agent/server/promp
 import { renderSlashCommandCatalog } from "@agents-in-the-cloud/agent/server/slash-commands";
 import { createKeyedOperationQueue, invalidArguments, type AgentsInTheCloudEventBus, type JsonObject, type JsonValue } from "@agents-in-the-cloud/core";
 import { modelRefValue, parseModelRef, recordSubscriptionInference, setAgentModelPreference, type ComposerModelOption } from "@agents-in-the-cloud/llm/server";
-import { createNativeAgents, type NativeAgentRuntime } from "@agents-in-the-cloud/native-agent/server";
+import { createNativeAgents, type NativeAgentRuntime, type NativeAgentSendMode, type NativeAgentSendResult } from "@agents-in-the-cloud/native-agent/server";
 import { createLivePresentation, type WorkspaceAgentInput } from "@agents-in-the-cloud/shared";
 import { workspaceRoot } from "@agents-in-the-cloud/workspace";
 import { Value } from "typebox/value";
 import { acpConfigResultSchema, acpPromptResultSchema, acpSessionResultSchema, type AcpNotification } from "./acp.ts";
 import { liveRegions } from "./render.ts";
 import { agentTypeId, label, prepareAntigravity, settings } from "./setup.ts";
-import { AntigravityState, type StoredImage } from "./state.ts";
+import { AntigravityState, type AntigravityTurn, type StoredImage } from "./state.ts";
 import { createAntigravityStore, type AntigravityAgentRecord } from "./store.ts";
 import { openAntigravityTransport, type AntigravityTransport } from "./transport.ts";
 
@@ -39,7 +39,8 @@ export class AntigravityRuntime implements NativeAgentRuntime {
   private templateNames = new Set<string>();
   private disposed = false;
   private running = false;
-  private activeTurn?: Promise<void>;
+  private activeTurn?: AntigravityTurn;
+  private readonly inflightTurns = new Set<Promise<void>>();
   private readonly serialize = createKeyedOperationQueue();
   readonly presentation = createLivePresentation(() => liveRegions(this));
 
@@ -150,6 +151,7 @@ export class AntigravityRuntime implements NativeAgentRuntime {
           error => {
             if (this.disposed || this.transport !== transport) return;
             this.failure = error;
+            this.activeTurn = undefined;
             this.setRunning(false);
             this.presentation.invalidate();
           },
@@ -170,7 +172,7 @@ export class AntigravityRuntime implements NativeAgentRuntime {
         }];
 
         if (this.record.sessionId) {
-          this.state.reset();
+          this.state.reset(false);
           const loaded = await transport.rpc.request("session/load", {
             sessionId: this.record.sessionId,
             cwd: workspaceRoot,
@@ -257,30 +259,23 @@ export class AntigravityRuntime implements NativeAgentRuntime {
     this.presentation.invalidate();
   }
 
-  async send(input: WorkspaceAgentInput, requestId: string): Promise<void> {
-    const digest = inputDigest(input);
-    const previous = this.record.submissions.find(entry => entry.id === requestId);
-    if (previous) {
-      if (previous.digest !== digest) throw invalidArguments("Request ID was already used with a different message");
-      return;
-    }
-    if (this.running) throw invalidArguments("Wait for Antigravity to finish its current turn before sending another message");
-
+  private async requireTransport(): Promise<AntigravityTransport> {
     await this.connect();
-    const transport = this.transport;
-    if (!transport) throw new Error("Antigravity is not connected");
+    if (!this.transport) throw new Error("Antigravity is not connected");
+    return this.transport;
+  }
 
-    const text = promptTextFromInput(input);
-    const images: StoredImage[] = input.images.map(image => ({ data: image.data, mediaType: image.mimeType }));
+  private dispatchPrompt(transport: AntigravityTransport, id: string, text: string, images: StoredImage[], steering: boolean): void {
+    if (steering && this.activeTurn) this.state.markSteered(this.activeTurn);
+
     const prompt: JsonObject[] = [];
     if (text) prompt.push({ type: "text", text });
     for (const image of images) prompt.push({ type: "image", data: image.data, mimeType: image.mediaType });
 
-    this.record.submissions.push({ id: requestId, digest });
-    this.save();
-
-    const turn = this.state.startTurn(requestId, text, images);
+    const turn = this.state.startTurn(id, text, images);
+    this.activeTurn = turn;
     this.setRunning(true);
+    this.presentation.invalidate();
 
     const run = (async () => {
       try {
@@ -290,28 +285,91 @@ export class AntigravityRuntime implements NativeAgentRuntime {
         }));
         recordSubscriptionInference("antigravity");
         this.state.finishTurn(turn, result);
+        if (this.activeTurn === turn && result.stopReason !== "cancelled" && !this.disposed && !this.failure && this.transport === transport) {
+          const next = this.state.queuedInputs.shift();
+          if (next) this.dispatchPrompt(transport, next.id, next.text, next.images, false);
+        }
       } catch (error) {
         this.state.failTurn(turn, error instanceof Error ? error.message : String(error));
       } finally {
-        this.activeTurn = undefined;
-        this.setRunning(false);
+        if (this.activeTurn === turn) {
+          this.activeTurn = undefined;
+          this.setRunning(false);
+        } else {
+          this.presentation.invalidate();
+        }
       }
     })();
-    this.activeTurn = run;
+    this.inflightTurns.add(run);
+    void run.finally(() => this.inflightTurns.delete(run));
+  }
+
+  async send(input: WorkspaceAgentInput, requestId: string, options: { mode?: NativeAgentSendMode } = {}): Promise<NativeAgentSendResult> {
+    return this.serialize("input", async () => {
+      const digest = inputDigest(input);
+      const previous = this.record.submissions.find(entry => entry.id === requestId);
+      if (previous) {
+        if (previous.digest !== digest) throw invalidArguments("Request ID was already used with a different message");
+        return this.state.queuedInputs.some(entry => entry.id === requestId) ? { submissionId: requestId } : {};
+      }
+
+      const transport = await this.requireTransport();
+
+      const text = promptTextFromInput(input);
+      const images: StoredImage[] = input.images.map(image => ({ data: image.data, mediaType: image.mimeType }));
+      const mode = options.mode ?? "steer";
+
+      this.record.submissions.push({ id: requestId, digest });
+      this.save();
+
+      if (this.running && mode !== "steer") {
+        this.state.queuedInputs.push({ id: requestId, text, images });
+        this.presentation.invalidate();
+        return { submissionId: requestId };
+      }
+
+      this.dispatchPrompt(transport, requestId, text, images, this.running);
+      return {};
+    });
+  }
+
+  async cancelQueuedInput(submissionId: string): Promise<boolean> {
+    return this.serialize("input", async () => {
+      const index = this.state.queuedInputs.findIndex(entry => entry.id === submissionId);
+      if (index === -1) return false;
+      this.state.queuedInputs.splice(index, 1);
+      this.presentation.invalidate();
+      return true;
+    });
+  }
+
+  async steerQueuedInput(submissionId: string): Promise<boolean> {
+    return this.serialize("input", async () => {
+      if (!this.state.queuedInputs.some(entry => entry.id === submissionId)) return false;
+      const transport = await this.requireTransport();
+      const index = this.state.queuedInputs.findIndex(entry => entry.id === submissionId);
+      if (index === -1) return false;
+      if (this.running) {
+        const [item] = this.state.queuedInputs.splice(index, 1);
+        this.dispatchPrompt(transport, item!.id, item!.text, item!.images, true);
+        return true;
+      }
+      const next = this.state.queuedInputs.shift()!;
+      this.dispatchPrompt(transport, next.id, next.text, next.images, false);
+      return true;
+    });
   }
 
   async stop(): Promise<void> {
     if (!this.running || !this.transport || !this.record.sessionId) return;
     this.transport.rpc.notify("session/cancel", { sessionId: this.record.sessionId });
-    await this.activeTurn?.catch(() => {});
+    await Promise.allSettled([...this.inflightTurns]);
   }
 
   async configure(parameters: { model?: string; thinkingLevel?: string }): Promise<void> {
     await this.serialize("configure", async () => {
       if (this.running) throw invalidArguments("Wait for Antigravity to finish before changing model settings");
-      await this.connect();
-      const transport = this.transport;
-      if (!transport) throw new Error("Antigravity is not connected");
+      const transport = await this.requireTransport();
 
       if (parameters.model) {
         const target = stripProviderPrefix(parameters.model.trim());
@@ -350,9 +408,7 @@ export class AntigravityRuntime implements NativeAgentRuntime {
   async newConversation(): Promise<void> {
     await this.serialize("new", async () => {
       if (this.running) throw invalidArguments("Wait for Antigravity to finish before starting a new conversation");
-      await this.connect();
-      const transport = this.transport;
-      if (!transport) throw new Error("Antigravity is not connected");
+      const transport = await this.requireTransport();
       const prepared = await prepareAntigravity(this.workspaceId, this.agentId);
       this.instructions = prepared.instructions;
       this.state.reset();

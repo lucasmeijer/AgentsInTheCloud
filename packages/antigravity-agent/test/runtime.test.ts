@@ -101,3 +101,137 @@ test("applies launch model and thinking level on new sessions and saves preferen
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("supports mid-turn steering, follow-up queueing, promotion, cancellation, and stranded resume", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "antigravity-steer-"));
+  try {
+    const child = Bun.spawn([process.execPath, "-e", `
+      import { expect, mock } from "bun:test";
+      const prompts = [];
+      const cancels = [];
+      const finishedEvents = [];
+      const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+      mock.module(${JSON.stringify(join(import.meta.dir, "../src/server/setup.ts"))}, () => ({
+        agentTypeId: "antigravity",
+        label: "Antigravity",
+        prepareAntigravity: async () => ({ mcp: { url: "http://127.0.0.1:2988/mcp", token: "tok" }, instructions: "inst" }),
+        settings: {
+          prepare: async (parameters = {}) => ({ model: parameters.model || undefined, thinkingLevel: parameters.thinkingLevel || undefined }),
+          renderFooter: async () => "",
+        },
+      }));
+      mock.module(${JSON.stringify(join(import.meta.dir, "../src/server/transport.ts"))}, () => ({
+        openAntigravityTransport: async () => ({
+          rpc: {
+            request(method, params) {
+              if (method === "initialize") return Promise.resolve({ protocolVersion: 1 });
+              if (method === "session/new") return Promise.resolve({ sessionId: "sess-1", configOptions: [] });
+              if (method === "session/prompt") {
+                let resolvePrompt;
+                let rejectPrompt;
+                const promise = new Promise((resolve, reject) => {
+                  resolvePrompt = resolve;
+                  rejectPrompt = reject;
+                });
+                prompts.push({ text: params.prompt[0]?.text, resolve: resolvePrompt, reject: rejectPrompt });
+                return promise;
+              }
+              throw new Error("Unexpected RPC: " + method);
+            },
+            notify(method, params) {
+              if (method === "session/cancel") {
+                cancels.push(params.sessionId);
+                for (const prompt of prompts) prompt.resolve({ stopReason: "cancelled" });
+              }
+            },
+          },
+          async close() {},
+        }),
+      }));
+      const rendering = await import(${JSON.stringify(join(import.meta.dir, "../src/server/render.ts"))});
+      mock.module(${JSON.stringify(join(import.meta.dir, "../src/server/render.ts"))}, () => ({ ...rendering, liveRegions: () => [] }));
+      mock.module("@agents-in-the-cloud/agent/server/prompt-templates", () => ({ listPromptOnlyTemplates: async () => [] }));
+      const events = {
+        on() {},
+        async emit(name, payload) {
+          if (name === "workspace_agent_turn_finished") finishedEvents.push(payload);
+        },
+      };
+      const { createAntigravityAgents } = await import(${JSON.stringify(join(import.meta.dir, "../src/server/runtime.ts"))});
+      const agents = createAntigravityAgents(() => events);
+
+      const agentId = await agents.create("ws-1");
+      const runtime = await agents.ready("ws-1", agentId);
+      const input = text => ({ text, images: [], attachmentNotes: [] });
+
+      // Start first turn, then queue two follow-ups and cancel the second.
+      await runtime.send(input("first"), "req-1", { mode: "send" });
+      expect(runtime.isBusy).toBe(true);
+      expect(prompts.map(p => p.text)).toEqual(["first"]);
+
+      const q1 = await runtime.send(input("follow-1"), "req-2", { mode: "followUp" });
+      const q2 = await runtime.send(input("follow-2"), "req-3", { mode: "followUp" });
+      expect(q1).toEqual({ submissionId: "req-2" });
+      expect(q2).toEqual({ submissionId: "req-3" });
+      // Idempotent retry while queued returns the same submissionId.
+      expect(await runtime.send(input("follow-1"), "req-2", { mode: "followUp" })).toEqual({ submissionId: "req-2" });
+      expect(prompts.map(p => p.text)).toEqual(["first"]);
+      expect(runtime.state.queuedInputs.map(item => item.id)).toEqual(["req-2", "req-3"]);
+
+      expect(await runtime.cancelQueuedInput("req-3")).toBe(true);
+      expect(await runtime.cancelQueuedInput("missing")).toBe(false);
+      expect(runtime.state.queuedInputs.map(item => item.id)).toEqual(["req-2"]);
+
+      // Promote follow-1 to steer while first is still running.
+      expect(await runtime.steerQueuedInput("req-2")).toBe(true);
+      expect(runtime.state.queuedInputs).toEqual([]);
+      expect(prompts.map(p => p.text)).toEqual(["first", "follow-1"]);
+      expect(runtime.state.turns[0].steered).toBe(true);
+
+      // Superseded first prompt resolves; agent must stay busy until steer finishes.
+      prompts[0].resolve({ stopReason: "end_turn" });
+      await flush();
+      expect(runtime.isBusy).toBe(true);
+      expect(finishedEvents).toHaveLength(0);
+
+      // Queue another follow-up; it should auto-dispatch on normal end_turn.
+      await runtime.send(input("follow-3"), "req-4", { mode: "followUp" });
+      prompts[1].resolve({ stopReason: "end_turn" });
+      await flush();
+      expect(runtime.isBusy).toBe(true);
+      expect(prompts.map(p => p.text)).toEqual(["first", "follow-1", "follow-3"]);
+      expect(runtime.state.queuedInputs).toEqual([]);
+      expect(finishedEvents).toHaveLength(0);
+
+      // Queue two more, then stop(): remaining follow-ups stay stranded.
+      await runtime.send(input("stranded-1"), "req-5", { mode: "followUp" });
+      await runtime.send(input("stranded-2"), "req-6", { mode: "followUp" });
+      await runtime.stop();
+      await flush();
+      expect(cancels).toEqual(["sess-1"]);
+      expect(runtime.isBusy).toBe(false);
+      expect(runtime.state.queuedInputs.map(item => item.id)).toEqual(["req-5", "req-6"]);
+
+      // Steering a stranded item resumes the queue from the front in written order.
+      expect(await runtime.steerQueuedInput("req-6")).toBe(true);
+      expect(runtime.isBusy).toBe(true);
+      expect(prompts.at(-1).text).toBe("stranded-1");
+      expect(runtime.state.queuedInputs.map(item => item.id)).toEqual(["req-6"]);
+
+      prompts.at(-1).resolve({ stopReason: "end_turn" });
+      await flush();
+      expect(prompts.at(-1).text).toBe("stranded-2");
+      expect(runtime.state.queuedInputs).toEqual([]);
+
+      prompts.at(-1).resolve({ stopReason: "end_turn" });
+      await flush();
+      expect(runtime.isBusy).toBe(false);
+
+      await agents.disposeAll();
+    `], { cwd: join(import.meta.dir, ".."), env: { ...process.env, ATELIER_DATA_DIR: directory }, stdout: "pipe", stderr: "pipe" });
+    const [code, stdout, stderr] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
+    expect({ code, stdout, stderr }).toEqual({ code: 0, stdout: "", stderr: "" });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

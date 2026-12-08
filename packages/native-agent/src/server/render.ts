@@ -11,6 +11,7 @@ import type { NativeAgentRuntime } from "./agents.ts";
 export function createNativeAgentRendering<Runtime extends NativeAgentRuntime>(options: {
   channelName: string;
   routeSegment: string;
+  busyMode?: "steer" | "followUp";
   transcript(runtime: Runtime): TranscriptItem[];
   stats(runtime: Runtime): AgentStatsView;
   background?: {
@@ -46,7 +47,7 @@ export function createNativeAgentRendering<Runtime extends NativeAgentRuntime>(o
     return [
       transcriptRegion(runtime),
       { target: ids.background(ctx), html: renderBackgroundActivities(ctx, options.background?.activities(runtime) ?? []) },
-      { target: ids.actions(ctx), html: renderPromptActions(ctx, runtime.isTurnRunning, runtime.isBusy) },
+      { target: ids.actions(ctx), html: renderPromptActions(ctx, runtime.isTurnRunning, runtime.isBusy, options.busyMode) },
       { target: ids.stats(ctx), html: renderAgentPaneComposerFooter(ctx, options.stats(runtime)), morph: false },
       { target: ids.completionCatalog(ctx), html: runtime.completionCatalog },
       { target: ids.promptSuggestion(ctx), html: escapeHtml(runtime.promptSuggestion ?? "") },

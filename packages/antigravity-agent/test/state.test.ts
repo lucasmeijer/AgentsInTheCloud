@@ -67,3 +67,65 @@ test("marks failed and cancelled turns without promoting partial text as a final
   expect(items[1]).toMatchObject({ type: "working", hasFinalAnswer: false });
   expect(items[2]).toMatchObject({ type: "error", text: "Quota exhausted" });
 });
+
+test("closes steered turns without final answers and updates pre-steer tool calls in place", () => {
+  const state = new AntigravityState();
+  const first = state.startTurn("req-1", "Run a slow command", []);
+  state.applyUpdate({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Starting now." } });
+  state.applyUpdate({
+    sessionUpdate: "tool_call",
+    toolCallId: "call-1",
+    name: "run_command",
+    status: "in_progress",
+    args: { CommandLine: "sleep 3" },
+  });
+
+  state.markSteered(first);
+  const second = state.startTurn("req-2", "Skip that and say ok", []);
+  state.finishTurn(first, { stopReason: "end_turn", usage: { inputTokens: 10, outputTokens: 5 } });
+
+  state.applyUpdate({
+    sessionUpdate: "tool_call_update",
+    toolCallId: "call-1",
+    status: "completed",
+    rawOutput: { stdout: "done\n" },
+  });
+  state.applyUpdate({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: "ok" } });
+
+  const duringSteer = projectAntigravityTurns(state.turns, true, [
+    { id: "req-3", text: "After that, check git status", images: [] },
+  ]);
+  expect(duringSteer.map(item => item.type)).toEqual(["user", "working", "user", "working", "user"]);
+  expect(duringSteer[1]).toMatchObject({
+    type: "working",
+    live: false,
+    hasFinalAnswer: false,
+    completedAt: expect.any(Number),
+    items: [
+      { type: "text", text: "Starting now.", final: false },
+      { type: "tool", tool: { callId: "call-1", status: "ok", resultText: "done\n" } },
+    ],
+  });
+  expect(duringSteer[1]?.type === "working" ? duringSteer[1].stoppedAt : "wrong").toBeUndefined();
+  expect(duringSteer[3]).toMatchObject({
+    type: "working",
+    live: true,
+    items: [{ type: "text", text: "ok", final: false, live: true }],
+  });
+  expect(duringSteer[4]).toMatchObject({
+    type: "user",
+    key: "queued-req-3",
+    text: "After that, check git status",
+    queued: { submissionId: "req-3", mode: "followUp", stranded: false },
+  });
+
+  state.finishTurn(second, { stopReason: "end_turn", usage: { inputTokens: 20, outputTokens: 3 } });
+  const afterIdle = projectAntigravityTurns(state.turns, false, [
+    { id: "req-3", text: "After that, check git status", images: [] },
+  ]);
+  expect(afterIdle.at(-1)).toMatchObject({
+    type: "user",
+    key: "queued-req-3",
+    queued: { submissionId: "req-3", mode: "followUp", stranded: true },
+  });
+});

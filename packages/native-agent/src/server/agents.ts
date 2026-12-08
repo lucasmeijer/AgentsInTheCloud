@@ -9,6 +9,9 @@ import type { CliModelSettings, createCliModelSettings } from "@agents-in-the-cl
 
 export interface NativeAgentRecord { id: string; title: string; model?: string; thinkingLevel?: string }
 
+export type NativeAgentSendMode = "send" | "steer" | "followUp";
+export type NativeAgentSendResult = void | { submissionId?: string };
+
 export interface NativeAgentRuntime {
   readonly workspaceId: string;
   readonly agentId: string;
@@ -23,7 +26,9 @@ export interface NativeAgentRuntime {
   readonly presentation: ReturnType<typeof createLivePresentation>;
   refreshCompletionCatalog(): Promise<void>;
   reconnect(): Promise<void>;
-  send(input: WorkspaceAgentInput, requestId: string): Promise<void>;
+  send(input: WorkspaceAgentInput, requestId: string, options?: { mode?: NativeAgentSendMode }): Promise<NativeAgentSendResult>;
+  cancelQueuedInput?(submissionId: string): Promise<boolean>;
+  steerQueuedInput?(submissionId: string): Promise<boolean>;
   stop(): Promise<void>;
   configure(parameters: { model?: string; thinkingLevel?: string }): Promise<void>;
   close(): Promise<void>;

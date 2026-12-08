@@ -5,7 +5,8 @@ import { projectAntigravityTurns } from "./state.ts";
 export const rendering = createNativeAgentRendering<AntigravityRuntime>({
   channelName: "antigravity-agent",
   routeSegment: "antigravity-agents",
-  transcript: runtime => projectAntigravityTurns(runtime.state.turns, runtime.isTurnRunning),
+  busyMode: "followUp",
+  transcript: runtime => projectAntigravityTurns(runtime.state.turns, runtime.isTurnRunning, runtime.state.queuedInputs),
   stats(runtime) {
     const selection = runtime.selection;
     return {

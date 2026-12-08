@@ -36,6 +36,18 @@ export function createNativeAgentRoutes<Runtime extends NativeAgentRuntime, Comm
     const agentId = decodeURIComponent(match[2]!);
     const operation = match[3]!;
     const runtime = await agents.ready(workspaceId, agentId);
+    const queued = operation.match(/^queued-inputs\/([^/]+)\/(steer|cancel)$/);
+    if (queued && request.method === "POST") {
+      const submissionId = decodeURIComponent(queued[1]!);
+      if (queued[2] === "cancel" && runtime.cancelQueuedInput) {
+        const cancelled = await runtime.cancelQueuedInput(submissionId);
+        return requestAcceptsJson(request) ? Response.json({ input: { submissionId, cancelled } }) : turboStreamResponse("");
+      }
+      if (queued[2] === "steer" && runtime.steerQueuedInput) {
+        const steered = await runtime.steerQueuedInput(submissionId);
+        return requestAcceptsJson(request) ? Response.json({ input: { submissionId, steered } }) : turboStreamResponse("");
+      }
+    }
     const json = request.method === "POST" && requestAcceptsJson(request) ? await readJsonObject(request) : undefined;
     const form = request.method === "POST" && !json ? await request.formData() : undefined;
     const field: NativeAgentField = key => json?.[key] ?? form?.get(key) ?? undefined;
@@ -66,6 +78,8 @@ export function createNativeAgentRoutes<Runtime extends NativeAgentRuntime, Comm
         setTitle: title => agents.rename(runtime, title),
       });
       if (named) { if (named === "no-title") throw invalidArguments("Send a prompt before asking for an Agent name"); return success(); }
+      const mode = field("mode") ?? "steer";
+      if (mode !== "send" && mode !== "steer" && mode !== "followUp") throw invalidArguments("Mode must be send, steer, or followUp");
       const id = requestId();
       const draft = agentAttachmentDraftId(workspaceId, agentId);
       if (form && field("attachmentDraft") !== draft) throw invalidArguments("Invalid attachment draft");
@@ -77,10 +91,13 @@ export function createNativeAgentRoutes<Runtime extends NativeAgentRuntime, Comm
       const expanded = harnessCommand ? text.trim() : await expandSlashCommand(workspaceId, text);
       if (!expanded.trim() && !attachments.images.length && !attachments.attachmentNotes.length) throw invalidArguments("Write a prompt or attach a file");
       const prompts = harnessCommand ? "" : [options.promptText(runtime), expanded].filter(Boolean).join("\n\n");
-      await runtime.send({ text: expanded, ...attachments }, id);
+      const sent = await runtime.send({ text: expanded, ...attachments }, id, { mode });
       void agents.nameFromPrompts(runtime, prompts).catch(error => console.error(`Could not name ${agentId}`, error));
       await removeStagedAttachments(draft, attachmentIds);
-      return success(true, consumedHeaders);
+      const responseHeaders = sent?.submissionId
+        ? { ...consumedHeaders, "x-agents-in-the-cloud-submission-id": sent.submissionId }
+        : consumedHeaders;
+      return success(true, responseHeaders);
     }
     if (operation === "abort" && request.method === "POST") { await runtime.stop(); return success(); }
     if (operation === "model" && request.method === "POST") { await runtime.configure({ model: String(field("model") ?? "") }); return success(); }

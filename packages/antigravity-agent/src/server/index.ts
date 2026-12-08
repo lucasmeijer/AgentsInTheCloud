@@ -18,17 +18,39 @@ export const agentsInTheCloudServerModule = createNativeAgentModule({
   openApiPaths: {
     "/workspaces/{id}/antigravity-agents/{agentId}/messages": {
       post: {
-        summary: "Send a prompt or Antigravity slash command",
+        summary: "Send, steer, or queue a follow-up prompt or Antigravity slash command",
         parameters: agentParameters,
         requestBody: {
           required: true,
           content: {
             "application/json": {
-              schema: { type: "object", required: ["text"], properties: { text: { type: "string" }, requestId: { type: "string" } } },
+              schema: {
+                type: "object",
+                required: ["text"],
+                properties: {
+                  text: { type: "string" },
+                  requestId: { type: "string" },
+                  mode: { type: "string", enum: ["send", "steer", "followUp"] },
+                },
+              },
             },
           },
         },
         responses: { "202": { description: "Antigravity accepted the message" } },
+      },
+    },
+    "/workspaces/{id}/antigravity-agents/{agentId}/queued-inputs/{submissionId}/steer": {
+      post: {
+        summary: "Promote a queued Antigravity follow-up to steering, or resume a stranded queue in order",
+        parameters: [...agentParameters, { name: "submissionId", in: "path", required: true, schema: { type: "string" } }],
+        responses: { "200": { description: "Queued input steer result" } },
+      },
+    },
+    "/workspaces/{id}/antigravity-agents/{agentId}/queued-inputs/{submissionId}/cancel": {
+      post: {
+        summary: "Remove a queued Antigravity follow-up before it is sent",
+        parameters: [...agentParameters, { name: "submissionId", in: "path", required: true, schema: { type: "string" } }],
+        responses: { "200": { description: "Queued input cancel result" } },
       },
     },
     "/workspaces/{id}/antigravity-agents/{agentId}/abort": {

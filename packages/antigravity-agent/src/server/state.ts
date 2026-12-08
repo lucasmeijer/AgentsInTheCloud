@@ -20,9 +20,16 @@ export interface AntigravityTurn {
   images: StoredImage[];
   startedAt: number;
   completedAt?: number;
+  steered?: boolean;
   stopped?: boolean;
   error?: string;
   blocks: TurnBlock[];
+}
+
+export interface QueuedAntigravityInput {
+  id: string;
+  text: string;
+  images: StoredImage[];
 }
 
 export interface AntigravityCommandInfo {
@@ -84,6 +91,7 @@ function formatToolOutput(update: Extract<AcpSessionUpdate, { sessionUpdate: "to
 
 export class AntigravityState {
   turns: AntigravityTurn[] = [];
+  queuedInputs: QueuedAntigravityInput[] = [];
   notices: string[] = [];
   configOptions: AcpConfigOption[] = [];
   commands: AntigravityCommandInfo[] = [];
@@ -93,8 +101,9 @@ export class AntigravityState {
   outputTokens: number | null = null;
   private blockSequence = 0;
 
-  reset(): void {
+  reset(clearQueued = true): void {
     this.turns = [];
+    if (clearQueued) this.queuedInputs = [];
     this.notices = [];
     this.contextUsed = null;
     this.contextSize = null;
@@ -108,13 +117,27 @@ export class AntigravityState {
     return turn;
   }
 
-  finishTurn(turn: AntigravityTurn, result: AcpPromptResult): void {
-    turn.completedAt = Date.now();
-    if (result.stopReason === "cancelled") turn.stopped = true;
-    for (const block of turn.blocks) {
-      if (block.kind === "tool" && block.tool.status === "running") {
-        block.tool.status = turn.stopped ? "error" : "ok";
+  markSteered(turn: AntigravityTurn): void {
+    turn.steered = true;
+    turn.completedAt ??= Date.now();
+  }
+
+  private settleRunningTools(turn: AntigravityTurn, status: "ok" | "error"): void {
+    for (const entry of this.turns) {
+      if (entry !== turn && !entry.steered) continue;
+      for (const block of entry.blocks) {
+        if (block.kind === "tool" && block.tool.status === "running") {
+          block.tool.status = status;
+        }
       }
+    }
+  }
+
+  finishTurn(turn: AntigravityTurn, result: AcpPromptResult): void {
+    turn.completedAt ??= Date.now();
+    if (!turn.steered) {
+      if (result.stopReason === "cancelled") turn.stopped = true;
+      this.settleRunningTools(turn, turn.stopped ? "error" : "ok");
     }
     if (result.usage) {
       const input = (result.usage.inputTokens ?? 0) + (result.usage.cachedReadTokens ?? 0) + (result.usage.cachedWriteTokens ?? 0);
@@ -127,9 +150,7 @@ export class AntigravityState {
   failTurn(turn: AntigravityTurn, error: string): void {
     turn.completedAt = Date.now();
     turn.error = error;
-    for (const block of turn.blocks) {
-      if (block.kind === "tool" && block.tool.status === "running") block.tool.status = "error";
-    }
+    this.settleRunningTools(turn, "error");
   }
 
   addNotice(notice: string): void {
@@ -180,8 +201,8 @@ export class AntigravityState {
       }
       case "tool_call":
       case "tool_call_update": {
+        const existing = this.findToolBlock(update.toolCallId);
         const turn = this.currentTurn();
-        const existing = turn.blocks.find((block): block is Extract<TurnBlock, { kind: "tool" }> => block.kind === "tool" && block.tool.callId === update.toolCallId);
         const normalized = normalizeToolCall(update);
         const now = Date.now();
         if (existing) {
@@ -214,6 +235,14 @@ export class AntigravityState {
     }
   }
 
+  private findToolBlock(toolCallId: string): Extract<TurnBlock, { kind: "tool" }> | undefined {
+    for (let index = this.turns.length - 1; index >= 0; index--) {
+      const found = this.turns[index]!.blocks.find((block): block is Extract<TurnBlock, { kind: "tool" }> => block.kind === "tool" && block.tool.callId === toolCallId);
+      if (found) return found;
+    }
+    return undefined;
+  }
+
   private currentTurn(): AntigravityTurn {
     const last = this.turns.at(-1);
     if (last) return last;
@@ -221,10 +250,14 @@ export class AntigravityState {
   }
 }
 
-export function projectAntigravityTurns(turns: readonly AntigravityTurn[], running: boolean): TranscriptItem[] {
+export function projectAntigravityTurns(
+  turns: readonly AntigravityTurn[],
+  running: boolean,
+  queuedInputs: readonly QueuedAntigravityInput[] = [],
+): TranscriptItem[] {
   const items: TranscriptItem[] = [];
   turns.forEach((turn, turnIndex) => {
-    const live = running && turnIndex === turns.length - 1;
+    const live = running && turn.completedAt === undefined && turnIndex === turns.length - 1;
     if (turn.userText || turn.images.length) {
       items.push({
         type: "user",
@@ -246,7 +279,7 @@ export function projectAntigravityTurns(turns: readonly AntigravityTurn[], runni
       }
     }
     const lastIndex = activity.findLastIndex(item => item.type !== "note" && item.type !== "message");
-    const final = !live && !turn.stopped && !turn.error && activity[lastIndex]?.type === "text"
+    const final = !live && !turn.steered && !turn.stopped && !turn.error && activity[lastIndex]?.type === "text"
       ? activity.splice(lastIndex, 1)[0]
       : undefined;
     if (final?.type === "text") final.final = true;
@@ -268,5 +301,14 @@ export function projectAntigravityTurns(turns: readonly AntigravityTurn[], runni
     if (final) items.push(final);
     if (turn.error) items.push({ type: "error", key: `${turn.id}:error`, text: turn.error });
   });
+  for (const queued of queuedInputs) {
+    items.push({
+      type: "user",
+      key: `queued-${queued.id}`,
+      text: queued.text,
+      images: queued.images.map((_, index) => ({ entryId: `queued-${queued.id}`, contentIndex: index })),
+      queued: { submissionId: queued.id, mode: "followUp", stranded: !running },
+    });
+  }
   return items;
 }
