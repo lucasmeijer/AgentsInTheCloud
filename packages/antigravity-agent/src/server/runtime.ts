@@ -4,14 +4,14 @@ import type { BuiltinSlashCommand } from "@agents-in-the-cloud/agent/server/buil
 import { listPromptOnlyTemplates } from "@agents-in-the-cloud/agent/server/prompt-templates";
 import { renderSlashCommandCatalog } from "@agents-in-the-cloud/agent/server/slash-commands";
 import { createKeyedOperationQueue, invalidArguments, type AgentsInTheCloudEventBus, type JsonObject, type JsonValue } from "@agents-in-the-cloud/core";
-import { parseModelRef, recordSubscriptionInference, type ComposerModelOption } from "@agents-in-the-cloud/llm/server";
+import { modelRefValue, parseModelRef, recordSubscriptionInference, setAgentModelPreference, type ComposerModelOption } from "@agents-in-the-cloud/llm/server";
 import { createNativeAgents, type NativeAgentRuntime } from "@agents-in-the-cloud/native-agent/server";
 import { createLivePresentation, type WorkspaceAgentInput } from "@agents-in-the-cloud/shared";
 import { workspaceRoot } from "@agents-in-the-cloud/workspace";
 import { Value } from "typebox/value";
 import { acpConfigResultSchema, acpPromptResultSchema, acpSessionResultSchema, type AcpNotification } from "./acp.ts";
 import { liveRegions } from "./render.ts";
-import { label, prepareAntigravity, settings } from "./setup.ts";
+import { agentTypeId, label, prepareAntigravity, settings } from "./setup.ts";
 import { AntigravityState, type StoredImage } from "./state.ts";
 import { createAntigravityStore, type AntigravityAgentRecord } from "./store.ts";
 import { openAntigravityTransport, type AntigravityTransport } from "./transport.ts";
@@ -206,7 +206,6 @@ export class AntigravityRuntime implements NativeAgentRuntime {
     }));
     this.record.sessionId = result.sessionId;
     this.state.setConfigOptions(result.configOptions);
-    this.syncRecordFromConfigOptions();
     this.save();
   }
 
@@ -241,8 +240,9 @@ export class AntigravityRuntime implements NativeAgentRuntime {
   private syncRecordFromConfigOptions(): void {
     const modelOption = this.state.configOptions.find(option => option.id === "model");
     const thoughtOption = this.state.configOptions.find(option => option.id === "thought_level");
-    if (modelOption?.currentValue) this.record.model = `antigravity/${modelOption.currentValue}`;
+    if (modelOption?.currentValue) this.record.model = modelRefValue({ provider: "antigravity", id: modelOption.currentValue });
     if (thoughtOption?.currentValue) this.record.thinkingLevel = thoughtOption.currentValue;
+    else if (modelOption) delete this.record.thinkingLevel;
   }
 
   private handleNotification(notification: AcpNotification): void {
@@ -340,6 +340,8 @@ export class AntigravityRuntime implements NativeAgentRuntime {
         this.state.setConfigOptions(updated.configOptions);
       }
       this.syncRecordFromConfigOptions();
+      const savedModel = this.record.model ? parseModelRef(this.record.model) : undefined;
+      if (savedModel) await setAgentModelPreference(agentTypeId, savedModel, this.record.thinkingLevel);
       this.save();
       this.presentation.invalidate();
     });

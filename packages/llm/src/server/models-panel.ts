@@ -1,5 +1,6 @@
 import { disclosureHtml } from "@agents-in-the-cloud/design-system/disclosure";
 import { connectCustomOpenAIEndpoint, customOpenAIProtocols, customOpenAIDefaults, CustomEndpointInputError, type CustomOpenAIProtocol, type CustomOpenAIEndpointInput } from "./custom-openai-endpoint.ts";
+import { forgetAntigravityModelCatalog } from "./antigravity-models.ts";
 import { availableProviderModels } from "./known-model-provider-incorrectness.ts";
 import { listAccounts, providerLabel, sortByPopularity, type Account } from "./accounts.ts";
 import { modelUnavailableReason, providerAvailability } from "./provider-availability.ts";
@@ -680,6 +681,7 @@ export async function handleModelsRequest(request: Request, url: URL, renderPick
     let feedback: Pick<CustomModelsView, "error" | "status">;
     try {
       const runtime = await createPiModelRuntime();
+      forgetAntigravityModelCatalog();
       const result = await runtime.refresh({ allowNetwork: true, force: true });
       const errors = [...result.errors].map(([provider, error]) => `${provider}: ${error.message}`);
       if (result.aborted) errors.push("Refresh was interrupted.");

@@ -14,4 +14,5 @@ export { modelUnavailableReason, providerAvailability } from "./provider-availab
 export { requireProviderSubscription, usesProviderSubscription } from "./subscription.ts";
 
 export { availableProviderModels, cheapestAvailableProviderModel } from "./known-model-provider-incorrectness.ts";
+export { fetchAntigravityModelCatalog, forgetAntigravityModelCatalog, getAntigravityModelCatalog, type AntigravityAvailableModels, type AntigravityCatalogModel, type AntigravityModelCatalog } from "./antigravity-models.ts";
 export { codexAccountId } from "./codex-token.ts";

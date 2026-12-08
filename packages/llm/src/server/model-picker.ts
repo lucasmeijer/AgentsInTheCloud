@@ -85,12 +85,12 @@ export async function modelThinkingLevels(ref: ModelRef) {
   return model ? getSupportedThinkingLevels(model) : [];
 }
 
-export async function renderReadOnlyLaunchModelSettings(modelValue: string | undefined, thinkingLevel: string | undefined): Promise<string> {
+export async function renderReadOnlyLaunchModelSettings(modelValue: string | undefined, thinkingLevel: string | undefined, modelName?: string): Promise<string> {
   const ref = modelValue ? parseModelRef(modelValue) : undefined;
-  const model = ref ? (await createPiModelRuntime()).getModel(ref.provider, ref.id) : undefined;
+  const model = ref && !modelName ? (await createPiModelRuntime()).getModel(ref.provider, ref.id) : undefined;
   return renderSharedComposerSelections({
     readOnly: true, modelFormId: "", thinkingLevelFormId: "",
-    models: ref ? [{ ...ref, name: model?.name ?? ref.id, selected: true }] : [],
+    models: ref ? [{ ...ref, name: modelName ?? model?.name ?? ref.id, selected: true }] : [],
     thinkingLevels: thinkingLevel ? [thinkingLevel] : [], selectedThinkingLevel: thinkingLevel ?? "",
   });
 }

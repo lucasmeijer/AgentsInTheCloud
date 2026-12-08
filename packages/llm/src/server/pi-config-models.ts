@@ -3,6 +3,7 @@ import { providerAvailability } from "./provider-availability.ts";
 import type { ModelRef } from "./model-reference.ts";
 import { readJsonSettings, updateJsonSettings } from "@agents-in-the-cloud/core/json-settings";
 import { createAntigravityProvider } from "./antigravity-oauth.ts";
+import { forgetAntigravityModelCatalog } from "./antigravity-models.ts";
 import { hasSubscriptionCli, syncSubscriptionClis } from "./subscription-cli.ts";
 import { anthropicUsageSource, observeAnthropicSubscriptionResponse } from "./anthropic-subscription-usage.ts";
 import { forgetSubscriptionInference } from "./recent-subscription-activity.ts";
@@ -245,6 +246,7 @@ async function refreshConnectedProviderCatalogue(runtime: ModelRuntime, provider
 
 function forgetSubscriptionState(provider: string): void {
   if (provider === "anthropic") anthropicUsageSource.forget();
+  if (provider === "antigravity") forgetAntigravityModelCatalog();
   const usageProvider = supportedUsageProviders.find((candidate) => candidate.id === provider);
   if (usageProvider) forgetSubscriptionInference(usageProvider.id);
 }

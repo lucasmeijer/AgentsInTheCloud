@@ -121,7 +121,7 @@ export function createCliAgentModule(adapter: CliAgentAdapter): WorkspaceModule 
   };
 }
 
-export { createCliModelSettings, type CliModelSettings } from "./model-settings.ts";
+export { createAntigravityModelSettings, createCliModelSettings, type CliModelSettings } from "./model-settings.ts";
 export { checkedWorkspaceShell, cliSessionHostDirectory, writeCliSessionFiles } from "./agents.ts";
 export { managedCliLaunchScript, cliLaunchScript, cliPromptText, attachedImageNotes, emptyAgentInput, writeFileScript } from "./launch-script.ts";
 export { turnSignalArgv, turnSignalShell, type TurnBoundary } from "./turn-signal.ts";
