@@ -1,5 +1,5 @@
 import { resolveNewWorkspaceAgentModel } from "./model-state.ts";
-import { availableProviderModels, cheapestAvailableProviderModel, createPiModelRuntime, type ModelRef } from "@agents-in-the-cloud/llm/server";
+import { cheapestAvailableProviderModel, createPiModelRuntime, type ModelRef } from "@agents-in-the-cloud/llm/server";
 import type { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import { clampThinkingLevel, type Api, type Model, type ThinkingLevel } from "@earendil-works/pi-ai";
 
@@ -47,17 +47,17 @@ export function normalizeSlug(value: string): string | undefined {
  * Names come from the cheapest model of the Agent's provider. Providers that only run
  * through their CLI (Antigravity) have no models here, so those name with the default model.
  */
-export async function titleModelProvider(runtime: Pick<ModelRuntime, "getAvailable" | "checkAuth">, agentModel?: ModelRef): Promise<ModelRef | undefined> {
-  if (agentModel && (await availableProviderModels(runtime, agentModel.provider)).length) return agentModel;
-  return await resolveNewWorkspaceAgentModel();
+export async function titleModel(runtime: Pick<ModelRuntime, "getAvailable" | "checkAuth">, agentModel?: ModelRef): Promise<Model<Api> | undefined> {
+  const agentProviderModel = agentModel && await cheapestAvailableProviderModel(runtime, agentModel.provider);
+  if (agentProviderModel) return agentProviderModel;
+  const defaultModel = await resolveNewWorkspaceAgentModel();
+  return defaultModel && await cheapestAvailableProviderModel(runtime, defaultModel.provider);
 }
 
 export async function suggestAgentSlug(userPrompt: string, selectedModel?: ModelRef): Promise<string | undefined> {
   if (!userPrompt.trim()) return undefined;
   const runtime = await createPiModelRuntime();
-  const modelRef = await titleModelProvider(runtime, selectedModel);
-  if (!modelRef) return undefined;
-  const model = await cheapestAvailableProviderModel(runtime, modelRef.provider);
+  const model = await titleModel(runtime, selectedModel);
   if (!model || !(await runtime.checkAuth(model.provider))) return undefined;
   const response = await runtime.completeSimple(model, {
     messages: [{ role: "user", content: promptFor(userPrompt), timestamp: Date.now() }],
