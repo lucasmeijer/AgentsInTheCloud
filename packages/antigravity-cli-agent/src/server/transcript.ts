@@ -1,20 +1,52 @@
 import { join } from "node:path";
-import { getAgentsInTheCloudRuntimeContext } from "@agents-in-the-cloud/core";
+import { getAgentsInTheCloudRuntimeContext, isJsonObject, type JsonObject, type JsonValue } from "@agents-in-the-cloud/core";
 import { cliSessionHostDirectory, loadNativeTranscriptFiles, nativeJsonlRows, nativeTimestamp } from "@agents-in-the-cloud/cli-agent/server";
 import type { TranscriptRecord } from "@agents-in-the-cloud/agent/server/transcript";
 import { Type, type Static } from "typebox";
 import { Value } from "typebox/value";
 
 const toolCallSchema = Type.Object({ name: Type.String(), args: Type.Optional(Type.Record(Type.String(), Type.Unknown())) });
-const stepSchema = Type.Object({
+export const antigravityStepSchema = Type.Object({
   step_index: Type.Number(), source: Type.String(), type: Type.String(), status: Type.String(), created_at: Type.Optional(Type.String()),
   content: Type.Optional(Type.String()), thinking: Type.Optional(Type.String()), error: Type.Optional(Type.String()),
   tool_calls: Type.Optional(Type.Array(toolCallSchema)),
 });
+const stringSchema = Type.String();
+const jsonPrimitiveSchema = Type.Union([Type.Null(), Type.Boolean(), Type.Number(), Type.String()]);
 const commandArgsSchema = Type.Object({ CommandLine: Type.String() });
 const writeArgsSchema = Type.Object({ Path: Type.String(), Content: Type.String() });
 const editArgsSchema = Type.Object({ Path: Type.String(), Target: Type.String(), Replacement: Type.String() });
 const readArgsSchema = Type.Object({ Path: Type.String(), StartLine: Type.Optional(Type.Number()), EndLine: Type.Optional(Type.Number()) });
+
+function parseEncodedArg(value: string): JsonValue {
+  const trimmed = value.trim();
+  if (!trimmed) return value;
+  const first = trimmed[0];
+  if (first !== '"' && first !== "{" && first !== "[" && trimmed !== "true" && trimmed !== "false" && trimmed !== "null" && !/^-?\d+(\.\d+)?$/.test(trimmed)) {
+    return value;
+  }
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    return Value.Check(jsonPrimitiveSchema, parsed) || isJsonObject(parsed) ? parsed : value;
+  } catch {
+    return value;
+  }
+}
+
+export function unwrapAntigravityArgs(args: Static<typeof toolCallSchema>["args"]): JsonObject {
+  if (!args || !isJsonObject(args)) return {};
+  const result: JsonObject = {};
+  for (const [key, value] of Object.entries(args)) {
+    result[key] = Value.Check(stringSchema, value) ? parseEncodedArg(value) : value;
+  }
+  return result;
+}
+
+export function parseAntigravitySystemMessage(content: string): { timestamp?: string; sender: string; content: string } | undefined {
+  const match = /<SYSTEM_MESSAGE>\s*\[Message\]\s+timestamp=(\S+)\s+sender=(\S+)\s+priority=\S+\s+content=([\s\S]*?)\s*<\/SYSTEM_MESSAGE>/.exec(content);
+  if (!match) return undefined;
+  return { timestamp: match[1], sender: match[2]!, content: match[3]!.trim() };
+}
 
 function readArgs(args: Static<typeof readArgsSchema>) {
   const path = args.Path;
@@ -24,12 +56,12 @@ function readArgs(args: Static<typeof readArgsSchema>) {
 }
 
 function antigravityToolCall(call: Static<typeof toolCallSchema>) {
-  const { name, args } = call;
-  if (name === "run_command" && Value.Check(commandArgsSchema, args)) return { name: "bash", args: { command: args.CommandLine } };
-  if (name === "write_file" && Value.Check(writeArgsSchema, args)) return { name: "write", args: { path: args.Path, content: args.Content } };
-  if (name === "edit_file" && Value.Check(editArgsSchema, args)) return { name: "edit", args: { path: args.Path, oldText: args.Target, newText: args.Replacement } };
-  if (name === "read_file" && Value.Check(readArgsSchema, args)) return { name: "read", args: readArgs(args) };
-  return { name, args: args ?? {} };
+  const args = unwrapAntigravityArgs(call.args);
+  if (call.name === "run_command" && Value.Check(commandArgsSchema, args)) return { name: "bash", args: { command: args.CommandLine } };
+  if (call.name === "write_file" && Value.Check(writeArgsSchema, args)) return { name: "write", args: { path: args.Path, content: args.Content } };
+  if (call.name === "edit_file" && Value.Check(editArgsSchema, args)) return { name: "edit", args: { path: args.Path, oldText: args.Target, newText: args.Replacement } };
+  if (call.name === "read_file" && Value.Check(readArgsSchema, args)) return { name: "read", args: readArgs(args) };
+  return { name: call.name, args };
 }
 
 function userRequest(content: string): string {
@@ -44,12 +76,18 @@ function withoutTimingHeader(content: string): string {
 export function antigravityTranscriptRecords(jsonl: string): TranscriptRecord[] {
   const records: TranscriptRecord[] = [];
   const callsAwaitingResults: string[] = [];
-  for (const step of nativeJsonlRows(jsonl, stepSchema)) {
+  for (const step of nativeJsonlRows(jsonl, antigravityStepSchema)) {
     const id = `step-${step.step_index}`;
     const timestamp = nativeTimestamp(step.created_at);
     if (step.type === "USER_INPUT") {
       callsAwaitingResults.length = 0;
       records.push({ kind: "user", id, text: userRequest(step.content ?? ""), images: [], timestamp, rewindable: false });
+    } else if (step.type === "SYSTEM_MESSAGE") {
+      const parsed = parseAntigravitySystemMessage(step.content ?? "");
+      if (parsed?.content) {
+        callsAwaitingResults.length = 0;
+        records.push({ kind: "user", id, text: parsed.content, images: [], timestamp, rewindable: false });
+      }
     } else if (step.type === "PLANNER_RESPONSE") {
       const parts: Extract<TranscriptRecord, { kind: "assistant" }>["parts"] = [];
       if (step.thinking) parts.push({ type: "thinking", text: step.thinking });

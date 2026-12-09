@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./server": "./src/server/index.ts"
+    "./server": "./src/server/index.ts",
+    "./transcript": "./src/server/transcript.ts"
   },
   "dependencies": {
     "@agents-in-the-cloud/agent": "workspace:*",

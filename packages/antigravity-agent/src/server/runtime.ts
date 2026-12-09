@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { publishWorkspaceAgentBusy } from "@agents-in-the-cloud/agent/server";
+import type { BackgroundActivity } from "@agents-in-the-cloud/agent/server/background-activity";
 import type { BuiltinSlashCommand } from "@agents-in-the-cloud/agent/server/builtin-slash-commands";
 import { listPromptOnlyTemplates } from "@agents-in-the-cloud/agent/server/prompt-templates";
 import { renderSlashCommandCatalog } from "@agents-in-the-cloud/agent/server/slash-commands";
@@ -10,11 +11,15 @@ import { createLivePresentation, type WorkspaceAgentInput } from "@agents-in-the
 import { workspaceRoot } from "@agents-in-the-cloud/workspace";
 import { Value } from "typebox/value";
 import { acpConfigResultSchema, acpPromptResultSchema, acpSessionResultSchema, type AcpNotification } from "./acp.ts";
+import { antigravityHostAppDataDirectory, loadAntigravityBackgroundActivities } from "./background.ts";
 import { liveRegions } from "./render.ts";
 import { agentTypeId, label, prepareAntigravity, settings } from "./setup.ts";
 import { AntigravityState, type AntigravityTurn, type StoredImage } from "./state.ts";
 import { createAntigravityStore, type AntigravityAgentRecord } from "./store.ts";
 import { openAntigravityTransport, type AntigravityTransport } from "./transport.ts";
+
+const backgroundPollIntervalMs = 5000;
+const backgroundTools = new Set(["invoke_subagent", "manage_subagents", "run_command", "manage_task", "run_workflow", "schedule"]);
 
 function inputDigest(input: WorkspaceAgentInput): string {
   return createHash("sha256").update(JSON.stringify(input)).digest("hex").slice(0, 16);
@@ -30,6 +35,7 @@ function stripProviderPrefix(model: string): string {
 
 export class AntigravityRuntime implements NativeAgentRuntime {
   readonly state = new AntigravityState();
+  backgroundActivities: BackgroundActivity[] = [];
   instructions = "";
   completionCatalog = "";
   failure?: Error;
@@ -40,6 +46,9 @@ export class AntigravityRuntime implements NativeAgentRuntime {
   private disposed = false;
   private running = false;
   private activeTurn?: AntigravityTurn;
+  private backgroundDigest = "";
+  private backgroundRefreshing = false;
+  private backgroundTimer?: ReturnType<typeof setInterval>;
   private readonly inflightTurns = new Set<Promise<void>>();
   private readonly serialize = createKeyedOperationQueue();
   readonly presentation = createLivePresentation(() => liveRegions(this));
@@ -89,6 +98,8 @@ export class AntigravityRuntime implements NativeAgentRuntime {
     if (this.running === running) return;
     this.running = running;
     publishWorkspaceAgentBusy({ workspaceId: this.workspaceId, agentKey: `agent:${this.agentId}`, busy: running });
+    this.syncBackgroundPolling();
+    void this.refreshBackground();
     if (!running) {
       void this.events.emit("workspace_agent_turn_finished", { workspaceId: this.workspaceId, agentId: this.agentId })
         .catch(error => console.error("Could not publish Antigravity turn completion", error));
@@ -96,6 +107,48 @@ export class AntigravityRuntime implements NativeAgentRuntime {
         .catch(error => console.error("Could not refresh Antigravity completions", error));
     }
     this.presentation.invalidate();
+  }
+
+  private clearBackgroundPolling(): void {
+    if (!this.backgroundTimer) return;
+    clearInterval(this.backgroundTimer);
+    this.backgroundTimer = undefined;
+  }
+
+  private syncBackgroundPolling(): void {
+    const shouldPoll = !this.disposed && Boolean(this.record.sessionId) && (this.running || this.backgroundActivities.some(activity => activity.running));
+    if (shouldPoll && !this.backgroundTimer) {
+      this.backgroundTimer = setInterval(() => {
+        void this.refreshBackground();
+      }, backgroundPollIntervalMs);
+      this.backgroundTimer.unref();
+    } else if (!shouldPoll) {
+      this.clearBackgroundPolling();
+    }
+  }
+
+  async refreshBackground(): Promise<void> {
+    if (this.disposed || !this.record.sessionId || this.backgroundRefreshing) return;
+    this.backgroundRefreshing = true;
+    try {
+      const activities = await loadAntigravityBackgroundActivities(
+        antigravityHostAppDataDirectory(this.agentId),
+        this.record.sessionId,
+        this.state.turns,
+      );
+      if (this.disposed) return;
+      const digest = JSON.stringify(activities);
+      if (digest !== this.backgroundDigest) {
+        this.backgroundActivities = activities;
+        this.backgroundDigest = digest;
+        this.presentation.invalidate();
+      }
+    } catch (error) {
+      console.error("Could not refresh Antigravity background activities", error);
+    } finally {
+      this.backgroundRefreshing = false;
+      this.syncBackgroundPolling();
+    }
   }
 
   async refreshCompletionCatalog(): Promise<void> {
@@ -189,6 +242,7 @@ export class AntigravityRuntime implements NativeAgentRuntime {
 
         await this.syncSavedSelections(transport);
         await this.refreshCompletionCatalog();
+        await this.refreshBackground();
         this.presentation.invalidate();
       } catch (error) {
         this.failure = error instanceof Error ? error : new Error(String(error));
@@ -256,6 +310,13 @@ export class AntigravityRuntime implements NativeAgentRuntime {
     if (notification.sessionId !== this.record.sessionId) return;
     const commandsChanged = this.state.applyUpdate(notification.update);
     if (commandsChanged) void this.refreshCompletionCatalog().catch(() => {});
+    if (
+      (notification.update.sessionUpdate === "tool_call" || notification.update.sessionUpdate === "tool_call_update")
+      && notification.update.name
+      && backgroundTools.has(notification.update.name)
+    ) {
+      void this.refreshBackground();
+    }
     this.presentation.invalidate();
   }
 
@@ -412,6 +473,9 @@ export class AntigravityRuntime implements NativeAgentRuntime {
       const prepared = await prepareAntigravity(this.workspaceId, this.agentId);
       this.instructions = prepared.instructions;
       this.state.reset();
+      this.backgroundActivities = [];
+      this.backgroundDigest = "";
+      this.clearBackgroundPolling();
       await this.startSession(transport, [{
         type: "http",
         name: "agents-in-the-cloud",
@@ -429,6 +493,7 @@ export class AntigravityRuntime implements NativeAgentRuntime {
 
   async dispose(): Promise<void> {
     this.disposed = true;
+    this.clearBackgroundPolling();
     const transport = this.transport;
     this.transport = undefined;
     this.setRunning(false);

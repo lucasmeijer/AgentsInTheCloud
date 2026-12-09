@@ -7,6 +7,7 @@
   },
   "dependencies": {
     "@agents-in-the-cloud/agent": "workspace:*",
+    "@agents-in-the-cloud/antigravity-cli-agent": "workspace:*",
     "@agents-in-the-cloud/builtin-agent": "workspace:*",
     "@agents-in-the-cloud/cli-agent": "workspace:*",
     "@agents-in-the-cloud/core": "workspace:*",
