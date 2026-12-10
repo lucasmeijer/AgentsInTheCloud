@@ -1,12 +1,19 @@
+import { createAgentStepsToolPresentation } from "@agents-in-the-cloud/agent/server/steps";
 import { createNativeAgentRendering } from "@agents-in-the-cloud/native-agent/server";
 import { projectClaudeTranscript } from "./transcript.ts";
 import type { ClaudeRuntime } from "./runtime.ts";
 import { claudeBackgroundActivities, claudeBackgroundDetail, claudeBackgroundRoute } from "./background.ts";
+import { parseClaudeTodoWriteTool, projectClaudeSteps } from "./steps.ts";
+
+export const claudeToolPresentations = new Map([
+  ["TodoWrite", createAgentStepsToolPresentation(parseClaudeTodoWriteTool)],
+]);
 
 export const rendering = createNativeAgentRendering<ClaudeRuntime>({
   channelName: "claude-agent",
   routeSegment: "claude-code-agents",
   transcript: runtime => projectClaudeTranscript(runtime.state, runtime.isTurnRunning),
+  steps: runtime => projectClaudeSteps(runtime.state.rows),
   background: { activities: claudeBackgroundActivities, detail: claudeBackgroundDetail, route: claudeBackgroundRoute, stop: (runtime, activity) => runtime.stopTask(activity.key) },
   stats(runtime) {
     const usage = [...new Map(runtime.state.rows.flatMap(row => row.kind === "assistant" && row.usage ? [[row.messageId, row.usage] as const] : [])).values()];

@@ -2,13 +2,8 @@ import { formatDuration, formatTokens, type ToolView, type TranscriptItem, type 
 import { Type } from "typebox";
 import { Value } from "typebox/value";
 import { claudeToolCall } from "@agents-in-the-cloud/claude-cli-agent/transcript";
-import { claudeImageSources, claudeText, claudeUserIntent, type ClaudeBlock } from "./rows.ts";
+import { claudeImageSources, claudeText, claudeToolResultText, claudeUserIntent } from "./rows.ts";
 import type { ClaudeState } from "./state.ts";
-
-function resultText(block: ClaudeBlock): string {
-  if (!Array.isArray(block.content)) return block.content ?? "";
-  return block.content.filter(part => part.type === "text").map(part => part.text ?? "").filter(Boolean).join("\n");
-}
 
 const dispatchArgsSchema = Type.Object({ description: Type.Optional(Type.String()), command: Type.Optional(Type.String()), subagent_type: Type.Optional(Type.String()) });
 
@@ -98,7 +93,7 @@ export function projectClaudeTranscript(state: Pick<ClaudeState, "rows" | "strea
         const tool = block.type === "tool_result" && block.tool_use_id ? tools.get(block.tool_use_id) : undefined;
         if (!tool) continue;
         tool.status = block.is_error ? "error" : "ok";
-        tool.resultText = resultText(block);
+        tool.resultText = claudeToolResultText(block);
         const images = claudeImageSources([block]);
         if (images.length) {
           const offset = claudeImageSources(row.content.slice(0, row.content.indexOf(block))).length;

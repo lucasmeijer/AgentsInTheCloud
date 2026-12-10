@@ -8,6 +8,7 @@ export const rendering = createNativeAgentRendering<CodexRuntime>({
   channelName: "codex-agent",
   routeSegment: "codex-agents",
   transcript: runtime => projectCodexTurns(runtime.state.turns, runtime.state.completedItems, { answer: activity => codexSubagentAnswer(runtime, activity) }, runtime.state.itemStarts),
+  steps: runtime => runtime.state.currentSteps,
   background: { activities: codexBackgroundActivities, detail: codexBackgroundDetail, route: codexBackgroundRoute },
   stats(runtime) {
     const usage = runtime.state.usage;
