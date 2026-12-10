@@ -1,0 +1,12 @@
+// Shape role radii for AgentsInTheCloud.
+// Source: packages/design-system/src/design-system.css
+file {}
+
+export radius = tokens {
+  indicator: 4,
+  control: 6,
+  banner: 8,
+  surface: 10,
+  overlay: 14,
+  round: 999
+}

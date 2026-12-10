@@ -1,0 +1,30 @@
+{
+  "defaults": {
+    "text": {
+      "font": {
+        "family": "Inter",
+        "style": "Regular"
+      }
+    }
+  },
+  "assets": {
+    "include": [
+      "design/icons",
+      "packages/design-system/src/icons",
+      "apps/web/public/brand"
+    ]
+  },
+  "fonts": {
+    "include": [
+      "packages/design-system/node_modules/@fontsource/jetbrains-mono/files"
+    ]
+  },
+  "files": {
+    "include": [
+      "design",
+      "packages/design-system/src/icons",
+      "apps/web/public/brand",
+      "packages/design-system/node_modules/@fontsource/jetbrains-mono/files"
+    ]
+  }
+}

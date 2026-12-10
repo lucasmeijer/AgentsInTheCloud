@@ -1,0 +1,82 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/spacing.elyx" as spacing
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as btn
+
+// Bounded application surface with fixed header/footer chrome and flexible body.
+// Source: packages/design-system/src/panel/panel.css
+file {}
+
+export panel = frame {
+  meta: {code: "packages/design-system/src/panel/panel-html.ts#panelHtml"},
+  left: 40px,
+  top: 40px,
+  width: 420px,
+  layout: {stack: {direction: .column}},
+  fill: colors.surface.panel,
+  border: colors.border.line,
+  corner-radius: radius.radius.overlay,
+  overflow: .clip,
+  children: [header, body, footer],
+
+  header = frame {
+    width: 100%,
+    min-height: spacing.control.panelHeaderHeight,
+    layout: {
+      stack: {
+        justify-content: .space-between,
+        align-items: .center,
+        item-gap: spacing.gap.md
+      }
+    },
+    border: {color: colors.border.line, sides: .bottom},
+    padding: [spacing.padding.xs, spacing.padding.lg],
+    children: [title, headerAction],
+
+    title = text : typography.bodySemibold {
+      contents: "Panel title"
+    }
+
+    headerAction = frame : btn.iconOnly {}
+  }
+
+  body = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.gap.lg}},
+    padding: spacing.padding.xl,
+    children: bodyCopy,
+
+    bodyCopy = text : typography.body {
+      width: 100%,
+      contents: "Bounded panel body region with consistent chrome and surface tokens."
+    }
+  }
+
+  footer = frame {
+    width: 100%,
+    min-height: spacing.control.panelFooterHeight,
+    layout: {
+      stack: {
+        justify-content: .end,
+        align-items: .center,
+        item-gap: spacing.gap.md
+      }
+    },
+    border: {color: colors.border.line, sides: .top},
+    padding: [spacing.padding.md, spacing.padding.lg],
+    children: [secondaryAction, primaryAction],
+
+    secondaryAction = frame : btn.button {
+      label {
+        contents: "Cancel"
+      }
+    }
+
+    primaryAction = frame : btn.primary {
+      label {
+        contents: "Save"
+      }
+    }
+  }
+}

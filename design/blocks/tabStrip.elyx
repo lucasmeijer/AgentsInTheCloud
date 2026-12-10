@@ -1,0 +1,116 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/spacing.elyx" as spacing
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+import "design/controls/status.elyx" as status
+import "design/icons/plus.svg" as plusIcon
+import "design/controls/button.elyx" as btn
+import "design/icons/changes.svg" as changesIcon
+import "design/icons/browser.svg" as browserIcon
+import "design/icons/terminal.svg" as terminalIcon
+import "design/icons/files.svg" as filesIcon
+
+// Horizontal strip of compact pill tabs for Agent and Work panes.
+// Source: packages/design-system/src/tab-strip/tab-strip.css
+file {}
+
+export workTabStrip = frame {
+  meta: {
+    code: "packages/design-system/src/tab-strip/tab-strip-html.ts#tabStripHtml"
+  },
+  left: 40px,
+  top: 40px,
+  layout: {stack: {align-items: .center, item-gap: spacing.gap.xs}},
+  children: [changesTab, browserTab, terminalTab, filesTab, addTabButton],
+
+  changesTab = frame {
+    height: spacing.control.contentRowHeight,
+    layout: {stack: {align-items: .center, item-gap: spacing.gap.sm}},
+    fill: colors.semantic.accentSoft,
+    corner-radius: radius.radius.round,
+    padding: [spacing.padding.xs, spacing.padding.md],
+    children: [tabIcon, label, badge],
+
+    tabIcon = asset {
+      width: spacing.control.iconSmall,
+      height: spacing.control.iconSmall,
+      fill: colors.ink.bright,
+      contents: changesIcon
+    }
+
+    label = text : typography.body {
+      contents: "Changes",
+      fill[0].color: colors.ink.bright
+    }
+
+    badge = text : typography.code {
+      contents: "14",
+      fill[0].color: colors.semantic.accent
+    }
+  }
+
+  browserTab = frame {
+    height: spacing.control.contentRowHeight,
+    layout: {stack: {align-items: .center, item-gap: spacing.gap.sm}},
+    corner-radius: radius.radius.round,
+    padding: [spacing.padding.xs, spacing.padding.md],
+    children: [tabIcon, label, dot],
+
+    tabIcon = asset {
+      width: spacing.control.iconSmall,
+      height: spacing.control.iconSmall,
+      fill: colors.ink.default,
+      contents: browserIcon
+    }
+
+    label = text : typography.body {
+      contents: "Browser"
+    }
+
+    dot = shape : status.success {}
+  }
+
+  terminalTab = frame {
+    height: spacing.control.contentRowHeight,
+    layout: {stack: {align-items: .center, item-gap: spacing.gap.sm}},
+    corner-radius: radius.radius.round,
+    padding: [spacing.padding.xs, spacing.padding.md],
+    children: [tabIcon, label],
+
+    tabIcon = asset {
+      width: spacing.control.iconSmall,
+      height: spacing.control.iconSmall,
+      fill: colors.ink.default,
+      contents: terminalIcon
+    }
+
+    label = text : typography.body {
+      contents: "Terminal"
+    }
+  }
+
+  filesTab = frame {
+    height: spacing.control.contentRowHeight,
+    layout: {stack: {align-items: .center, item-gap: spacing.gap.sm}},
+    corner-radius: radius.radius.round,
+    padding: [spacing.padding.xs, spacing.padding.md],
+    children: [tabIcon, label],
+
+    tabIcon = asset {
+      width: spacing.control.iconSmall,
+      height: spacing.control.iconSmall,
+      fill: colors.ink.default,
+      contents: filesIcon
+    }
+
+    label = text : typography.body {
+      contents: "Files"
+    }
+  }
+
+  addTabButton = frame : btn.iconOnly {
+    glyph {
+      contents: plusIcon
+    }
+  }
+}

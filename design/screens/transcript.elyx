@@ -1,0 +1,837 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/spacing.elyx" as spacing
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as btn
+import "design/icons/plus.svg" as plusIcon
+import "design/icons/settings.svg" as settingsIcon
+import "design/controls/status.elyx" as status
+import "design/icons/exclamation.svg" as exclamationIcon
+import "design/icons/close.svg" as closeIcon
+import "design/icons/cloud.svg" as cloudIcon
+import "design/icons/panel.svg" as panelIcon
+import "design/icons/park.svg" as parkIcon
+import "design/icons/trash.svg" as trashIcon
+import "design/icons/disclosure.svg" as chevronDownIcon
+import "design/icons/forward.svg" as chevronRightIcon
+import "design/icons/next.svg" as drillInIcon
+import "design/icons/arrow-down.svg" as arrowDownIcon
+import "design/icons/paperclip.svg" as paperclipIcon
+import "design/icons/mic.svg" as micIcon
+import "design/icons/arrow-up.svg" as arrowUpIcon
+import "design/icons/brand-openai.svg" as openaiIcon
+import "design/icons/browser.svg" as browserIcon
+import "design/icons/changes.svg" as changesIcon
+import "design/icons/desktop.svg" as desktopIcon
+import "design/icons/files.svg" as filesIcon
+import "design/icons/code.svg" as codeIcon
+import "design/icons/terminal.svg" as terminalIcon
+import "packages/design-system/src/icons/builtin-agent.png" as builtinAvatar
+
+// Exact 1:1 mirror of a live running workspace (GET /workspaces/9002c2b2 at 1440x900)
+// with expanded Background Agents bar, live Transcript, pinned Composer, and Work views launcher.
+// Source: apps/web/src/server/workspace-view-markup.ts and packages/agent/src/client/style.css
+file {}
+
+export transcriptScreen = frame {
+  doc: "1:1 mirror of live workspace transcript with expanded Background Agents bar, pinned Composer, and Work views launcher (1440x900).",
+  meta: {code: "packages/agent/src/client/style.css"},
+  left: 40px,
+  top: 40px,
+  width: 1440px,
+  height: 900px,
+  fill: colors.surface.bg,
+  overflow: .clip,
+  children: [sidebarPane, agentPane, workPane],
+
+  sidebarPane = frame {
+    left: 8px,
+    top: 8px,
+    width: spacing.shell.workspacePaneWidth,
+    height: 884px,
+    layout: {stack: {direction: .column}},
+    fill: colors.surface.panel,
+    border: colors.border.panelOutline,
+    corner-radius: radius.radius.overlay,
+    overflow: .clip,
+    children: [header, listWrap],
+
+    header = frame {
+      width: 100%,
+      height: 45px,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      border: {color: colors.border.line, sides: .bottom},
+      padding: [0px, 8px],
+      children: [titleGroup, headerButtons],
+
+      titleGroup = frame {
+        layout: {stack: {align-items: .center, item-gap: 8px}},
+        children: [cloudMark, heading],
+
+        cloudMark = asset {
+          width: 17px,
+          height: 17px,
+          fill: colors.ink.default,
+          contents: cloudIcon
+        }
+
+        heading = text : typography.body {
+          contents: "Workspaces"
+        }
+      }
+
+      headerButtons = frame {
+        layout: {stack: {align-items: .center, item-gap: 2px}},
+        children: [alertBtn, usagePill, settingsBtn, collapseBtn],
+
+        alertBtn = frame : btn.iconOnly {
+          glyph {
+            contents: exclamationIcon
+          }
+        }
+
+        usagePill = frame : btn.button {
+          width: 26px,
+          padding-top: 0px,
+          padding-left: 0px,
+          padding-bottom: 0px,
+          padding-right: 0px,
+
+          label {
+            contents: "7d",
+            font-size: 10
+          }
+        }
+
+        settingsBtn = frame : btn.iconOnly {
+          glyph {
+            contents: settingsIcon
+          }
+        }
+
+        collapseBtn = frame : btn.iconOnly {
+          glyph {
+            contents: panelIcon
+          }
+        }
+      }
+    }
+
+    listWrap = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 2px}},
+      padding: [8px, 8px, 0px],
+      children: [newWsRow, activeWsRow],
+
+      newWsRow = frame {
+        width: 100%,
+        height: 28px,
+        layout: {stack: {align-items: .center, item-gap: 6px}},
+        corner-radius: radius.radius.round,
+        padding: [0px, 8px, 0px, 4px],
+        children: [badgeSlot, lbl],
+
+        badgeSlot = frame {
+          width: 22px,
+          height: 22px,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          children: plusBadge,
+
+          plusBadge = frame : status.addBadge {}
+        }
+
+        lbl = text : typography.body {
+          contents: "New workspace"
+        }
+      }
+
+      activeWsRow = frame {
+        width: 100%,
+        height: 28px,
+        layout: {stack: {align-items: .center, item-gap: 6px}},
+        fill: colors.semantic.accentSoft,
+        corner-radius: radius.radius.round,
+        padding: [0px, 8px, 0px, 4px],
+        children: [swatchSlot, lbl],
+
+        swatchSlot = frame {
+          width: 22px,
+          height: 22px,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          children: emptySwatch,
+
+          emptySwatch = shape {
+            width: 14px,
+            height: 14px,
+            border: {color: colors.ink.muted, width: 1.5px},
+            type: .rect,
+            corner-radius: radius.radius.indicator
+          }
+        }
+
+        lbl = text : typography.body {
+          contents: "elyx-transcript-demo",
+          fill[0].color: colors.ink.bright
+        }
+      }
+    }
+  }
+
+  agentPane = frame {
+    left: 291px,
+    top: 8px,
+    width: 520px,
+    height: 884px,
+    layout: {stack: {direction: .column}},
+    fill: colors.surface.panel,
+    border: colors.border.panelOutline,
+    corner-radius: radius.radius.overlay,
+    overflow: .clip,
+    children: [agentHeader, bgAgentsBar, transcriptBody, composerDock],
+
+    agentHeader = frame {
+      width: 100%,
+      height: 45px,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      border: {color: colors.border.line, sides: .bottom},
+      padding: [0px, 8px],
+      children: [agentTab, headerRight],
+
+      agentTab = frame {
+        height: 28px,
+        layout: {stack: {align-items: .center, item-gap: 6px}},
+        fill: colors.semantic.accentSoft,
+        corner-radius: radius.radius.round,
+        padding: [0px, 10px, 0px, 8px],
+        children: [avatar, title],
+
+        avatar = asset {
+          width: 16px,
+          height: 18px,
+          contents: builtinAvatar
+        }
+
+        title = text : typography.body {
+          contents: "elyx-transcript-demo",
+          fill[0].color: colors.ink.bright
+        }
+      }
+
+      headerRight = frame {
+        layout: {stack: {align-items: .center, item-gap: 4px}},
+        children: [addAgentBtn, parkBtn, trashBtn],
+
+        addAgentBtn = frame : btn.iconOnly {
+          glyph {
+            contents: plusIcon
+          }
+        }
+
+        parkBtn = frame : btn.iconOnly {
+          glyph {
+            contents: parkIcon
+          }
+        }
+
+        trashBtn = frame : btn.iconOnly {
+          border[0].color: colors.border.buttonDanger,
+          fill[0].color: colors.semantic.buttonDangerBg,
+
+          glyph {
+            contents: trashIcon
+          }
+        }
+      }
+    }
+
+    bgAgentsBar = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 2px}},
+      fill: colors.surface.bg,
+      border: {color: colors.border.line, sides: .bottom},
+      padding: [4px, 20px, 6px],
+      children: [bgSummary, bgChildWrap],
+
+      bgSummary = frame {
+        width: 100%,
+        height: 28px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        fill: colors.semantic.accentSoft,
+        corner-radius: radius.radius.round,
+        padding: [0px, 10px, 0px, 8px],
+        children: [leftGrp, metaCount],
+
+        leftGrp = frame {
+          layout: {stack: {align-items: .center, item-gap: 6px}},
+          children: [chev, lbl],
+
+          chev = asset {
+            width: 14px,
+            height: 14px,
+            fill: colors.ink.bright,
+            contents: chevronDownIcon
+          }
+
+          lbl = text : typography.body {
+            contents: "Background",
+            fill[0].color: colors.ink.bright
+          }
+        }
+
+        metaCount = text : typography.code {
+          contents: "1 inactive",
+          fill[0].color: colors.ink.faint
+        }
+      }
+
+      bgChildWrap = frame {
+        width: 100%,
+        layout: {stack: {}},
+        padding-left: 12px,
+        children: gutterRow,
+
+        gutterRow = frame {
+          width: 100%,
+          height: 26px,
+          layout: {
+            stack: {justify-content: .space-between, align-items: .center}
+          },
+          border: {color: colors.border.lineStrong, sides: .left},
+          padding: [0px, 10px, 0px, 16px],
+          children: [agentName, drillGlyph],
+
+          agentName = text : typography.body {
+            contents: "research"
+          }
+
+          drillGlyph = asset {
+            width: 14px,
+            height: 14px,
+            fill: colors.ink.faint,
+            contents: drillInIcon
+          }
+        }
+      }
+    }
+
+    transcriptBody = frame {
+      width: 100%,
+      height: 550px,
+      fill: colors.surface.bg,
+      children: [feedStack, scrollDownBtn],
+
+      feedStack = frame {
+        left: 20px,
+        top: 24px,
+        width: 478px,
+        layout: {stack: {direction: .column, item-gap: 8px}},
+        children: [sysRow, toolsRow, userBubbleWrap, workedRow, finalProse],
+
+        sysRow = frame {
+          height: 24px,
+          layout: {stack: {align-items: .center, item-gap: 6px}},
+          children: [c, l],
+
+          c = asset {
+            width: 13px,
+            height: 13px,
+            fill: colors.ink.default,
+            contents: chevronRightIcon
+          }
+
+          l = text : typography.body {
+            contents: "System prompt"
+          }
+        }
+
+        toolsRow = frame {
+          height: 24px,
+          layout: {stack: {align-items: .center, item-gap: 6px}},
+          children: [c, l],
+
+          c = asset {
+            width: 13px,
+            height: 13px,
+            fill: colors.ink.default,
+            contents: chevronRightIcon
+          }
+
+          l = text : typography.body {
+            contents: "Tool definitions"
+          }
+        }
+
+        userBubbleWrap = frame {
+          width: 100%,
+          layout: {stack: {justify-content: .end}},
+          padding: [8px, 0px],
+          children: bubble,
+
+          bubble = frame {
+            width: 100%,
+            layout: {stack: {direction: .column}},
+            fill: colors.surface.elev,
+            border: colors.border.line,
+            corner-radius: radius.radius.surface,
+            padding: [10px, 14px],
+            children: promptCopy,
+
+            promptCopy = text : typography.body {
+              width: 100%,
+              contents: "Launch a research subagent in the background to list files in /work and summarize in 2 sentences.",
+              fill[0].color: colors.ink.bright
+            }
+          }
+        }
+
+        workedRow = frame {
+          height: 26px,
+          layout: {stack: {align-items: .center, item-gap: 6px}},
+          children: [c, l, meta],
+
+          c = asset {
+            width: 13px,
+            height: 13px,
+            fill: colors.ink.default,
+            contents: chevronRightIcon
+          }
+
+          l = text : typography.body {
+            contents: "Worked for 11s"
+          }
+
+          meta = text : typography.body {
+            contents: "(122 tok @ 12 tps)",
+            fill[0].color: colors.ink.muted
+          }
+        }
+
+        finalProse = text : typography.body {
+          width: 100%,
+          contents: "The background research subagent checked /work and found it empty. There are no files or subdirectories, including hidden ones.",
+          fill[0].color: colors.ink.bright
+        }
+      }
+
+      scrollDownBtn = frame {
+        left: 468px,
+        top: 500px,
+        width: 38px,
+        height: 38px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.surface.panel,
+        border: colors.border.button,
+        corner-radius: radius.radius.round,
+        children: glyph,
+
+        glyph = asset {
+          width: 18px,
+          height: 18px,
+          fill: colors.ink.default,
+          contents: arrowDownIcon
+        }
+      }
+    }
+
+    composerDock = frame {
+      width: 100%,
+      height: 222px,
+      layout: {stack: {direction: .column}},
+      fill: colors.surface.panel,
+      border: {color: colors.border.line, sides: .top},
+      children: [composerInput, composerFooter],
+
+      composerInput = frame {
+        width: 100%,
+        height: 186px,
+        children: [placeholder, rightRail],
+
+        placeholder = text : typography.body {
+          left: 16px,
+          top: 12px,
+          contents: "Write your prompt here · Ctrl+↵ to send",
+          fill[0].color: colors.ink.muted
+        }
+
+        rightRail = frame {
+          left: 468px,
+          top: 8px,
+          layout: {stack: {direction: .column, item-gap: 6px}},
+          children: [clearBtn, attachBtn, micBtn, sendBtn],
+
+          clearBtn = frame {
+            width: 38px,
+            height: 38px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            fill: colors.surface.panel,
+            border: colors.border.button,
+            corner-radius: radius.radius.round,
+            children: g,
+
+            g = asset {
+              width: 18px,
+              height: 18px,
+              fill: colors.ink.default,
+              contents: closeIcon
+            }
+          }
+
+          attachBtn = frame {
+            width: 38px,
+            height: 38px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            fill: colors.surface.panel,
+            border: colors.border.button,
+            corner-radius: radius.radius.round,
+            children: g,
+
+            g = asset {
+              width: 18px,
+              height: 18px,
+              fill: colors.ink.default,
+              contents: paperclipIcon
+            }
+          }
+
+          micBtn = frame {
+            width: 38px,
+            height: 38px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            fill: colors.surface.panel,
+            border: colors.border.button,
+            corner-radius: radius.radius.round,
+            children: g,
+
+            g = asset {
+              width: 18px,
+              height: 18px,
+              fill: colors.ink.default,
+              contents: micIcon
+            }
+          }
+
+          sendBtn = frame {
+            width: 38px,
+            height: 38px,
+            layout: {stack: {justify-content: .center, align-items: .center}},
+            fill: colors.semantic.buttonPrimaryBg,
+            border: colors.border.buttonPrimary,
+            corner-radius: radius.radius.round,
+            children: g,
+
+            g = asset {
+              width: 18px,
+              height: 18px,
+              fill: colors.ink.bright,
+              contents: arrowUpIcon
+            }
+          }
+        }
+      }
+
+      composerFooter = frame {
+        width: 100%,
+        height: 36px,
+        layout: {stack: {justify-content: .space-between, align-items: .center}},
+        border: {color: colors.border.line, sides: .top},
+        padding: [0px, 12px],
+        children: [statsLeft, selectorsRight],
+
+        statsLeft = frame {
+          layout: {stack: {align-items: .center, item-gap: 8px}},
+          children: [meterTrack, statText],
+
+          meterTrack = frame {
+            width: 46px,
+            height: 4px,
+            fill: colors.border.line,
+            corner-radius: radius.radius.indicator,
+            children: meterFill,
+
+            meterFill = shape {
+              left: 0px,
+              top: 0px,
+              width: 4px,
+              height: 4px,
+              fill: colors.ink.muted,
+              type: .rect
+            }
+          }
+
+          statText = text : typography.code {
+            contents: "1%  $0.045 + $0.022",
+            fill[0].color: colors.ink.default
+          }
+        }
+
+        selectorsRight = frame {
+          layout: {stack: {align-items: .center, item-gap: 6px}},
+          children: [modelBtn, thinkingBtn],
+
+          modelBtn = frame {
+            height: 26px,
+            layout: {stack: {align-items: .center, item-gap: 6px}},
+            fill: colors.surface.panel,
+            border: colors.border.button,
+            corner-radius: radius.radius.round,
+            padding: [0px, 10px],
+            children: [providerMark, modelLbl],
+
+            providerMark = asset {
+              width: 14px,
+              height: 14px,
+              fill: colors.ink.default,
+              contents: openaiIcon
+            }
+
+            modelLbl = text : typography.body {
+              contents: "GPT-6.2 Sol"
+            }
+          }
+
+          thinkingBtn = frame : btn.button {
+            label {
+              contents: "medium"
+            }
+          }
+        }
+      }
+    }
+  }
+
+  workPane = frame {
+    left: 819px,
+    top: 8px,
+    width: 613px,
+    height: 884px,
+    layout: {stack: {direction: .column}},
+    fill: colors.surface.panel,
+    border: colors.border.panelOutline,
+    corner-radius: radius.radius.overlay,
+    overflow: .clip,
+    children: [workHeader, workEmptyBody],
+
+    workHeader = frame {
+      width: 100%,
+      height: 45px,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      border: {color: colors.border.line, sides: .bottom},
+      padding: [0px, 10px],
+      children: [title, rightBtns],
+
+      title = text : typography.body {
+        contents: "Work views"
+      }
+
+      rightBtns = frame {
+        layout: {stack: {align-items: .center, item-gap: 4px}},
+        children: [addWorkBtn, collapseBtn],
+
+        addWorkBtn = frame : btn.iconOnly {
+          glyph {
+            contents: plusIcon
+          }
+        }
+
+        collapseBtn = frame : btn.iconOnly {
+          glyph {
+            contents: panelIcon
+          }
+        }
+      }
+    }
+
+    workEmptyBody = frame {
+      width: 100%,
+      height: 839px,
+      layout: {stack: {justify-content: .center, align-items: .center}},
+      fill: colors.surface.panel,
+      children: launcherMenu,
+
+      launcherMenu = frame {
+        width: 210px,
+        layout: {stack: {direction: .column, item-gap: 8px}},
+        children: [w1, w2, w3, w4, w5, w6, w7],
+
+        w1 = frame {
+          width: 100%,
+          layout: {
+            stack: {justify-content: .space-between, align-items: .center}
+          },
+          children: [l, k],
+
+          l = frame {
+            layout: {stack: {align-items: .center, item-gap: 8px}},
+            children: [g, t],
+
+            g = asset {
+              width: 15px,
+              height: 15px,
+              fill: colors.ink.default,
+              contents: browserIcon
+            }
+
+            t = text : typography.body {
+              contents: "Browser"
+            }
+          }
+
+          k = text : typography.code {
+            contents: "⌘⌥B",
+            fill[0].color: colors.ink.default
+          }
+        }
+
+        w2 = frame {
+          width: 100%,
+          layout: {
+            stack: {justify-content: .space-between, align-items: .center}
+          },
+          children: [l, k],
+
+          l = frame {
+            layout: {stack: {align-items: .center, item-gap: 8px}},
+            children: [g, t],
+
+            g = asset {
+              width: 15px,
+              height: 15px,
+              fill: colors.ink.default,
+              contents: changesIcon
+            }
+
+            t = text : typography.body {
+              contents: "Changes"
+            }
+          }
+
+          k = text : typography.code {
+            contents: "⌘⌥C",
+            fill[0].color: colors.ink.default
+          }
+        }
+
+        w3 = frame {
+          width: 100%,
+          layout: {stack: {align-items: .center, item-gap: 8px}},
+          children: [g, t],
+
+          g = asset {
+            width: 15px,
+            height: 15px,
+            fill: colors.ink.default,
+            contents: desktopIcon
+          }
+
+          t = text : typography.body {
+            contents: "Desktop"
+          }
+        }
+
+        w4 = frame {
+          width: 100%,
+          layout: {
+            stack: {justify-content: .space-between, align-items: .center}
+          },
+          children: [l, k],
+
+          l = frame {
+            layout: {stack: {align-items: .center, item-gap: 8px}},
+            children: [g, t],
+
+            g = asset {
+              width: 15px,
+              height: 15px,
+              fill: colors.ink.default,
+              contents: filesIcon
+            }
+
+            t = text : typography.body {
+              contents: "Files"
+            }
+          }
+
+          k = text : typography.code {
+            contents: "⌘⌥F",
+            fill[0].color: colors.ink.default
+          }
+        }
+
+        w5 = frame {
+          width: 100%,
+          layout: {
+            stack: {justify-content: .space-between, align-items: .center}
+          },
+          children: [l, k],
+
+          l = frame {
+            layout: {stack: {align-items: .center, item-gap: 8px}},
+            children: [g, t],
+
+            g = asset {
+              width: 15px,
+              height: 15px,
+              fill: colors.ink.default,
+              contents: codeIcon
+            }
+
+            t = text : typography.body {
+              contents: "VS Code"
+            }
+          }
+
+          k = text : typography.code {
+            contents: "⌘⌥V",
+            fill[0].color: colors.ink.default
+          }
+        }
+
+        w6 = frame {
+          width: 100%,
+          layout: {
+            stack: {justify-content: .space-between, align-items: .center}
+          },
+          children: [l, k],
+
+          l = frame {
+            layout: {stack: {align-items: .center, item-gap: 8px}},
+            children: [g, t],
+
+            g = asset {
+              width: 15px,
+              height: 15px,
+              fill: colors.ink.default,
+              contents: terminalIcon
+            }
+
+            t = text : typography.body {
+              contents: "New Terminal"
+            }
+          }
+
+          k = text : typography.code {
+            contents: "⌘⌥T",
+            fill[0].color: colors.ink.default
+          }
+        }
+
+        w7 = frame {
+          width: 100%,
+          layout: {stack: {align-items: .center, item-gap: 8px}},
+          children: [g, t],
+
+          g = asset {
+            width: 15px,
+            height: 15px,
+            fill: colors.ink.default,
+            contents: terminalIcon
+          }
+
+          t = text : typography.body {
+            contents: "Attach to tmux session"
+          }
+        }
+      }
+    }
+  }
+}

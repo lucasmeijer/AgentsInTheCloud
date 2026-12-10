@@ -1,0 +1,318 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/spacing.elyx" as spacing
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as btn
+import "design/icons/settings.svg" as settingsIcon
+import "design/controls/status.elyx" as status
+import "design/icons/panel.svg" as panelIcon
+import "design/icons/disclosure.svg" as disclosureIcon
+import "packages/design-system/src/icons/agents-in-the-cloud-brand.png" as brandLogo
+
+// Left workspace navigation pane (275px) with brand header, New workspace row,
+// deterministic template swatches, live status dots, and parked workspaces.
+// Source: apps/web/public/style.css#.fixed-shell-workspace-pane
+file {}
+
+export workspaceSidebar = frame {
+  meta: {code: "apps/web/public/style.css#.fixed-shell-workspace-pane"},
+  left: 40px,
+  top: 40px,
+  width: spacing.shell.workspacePaneWidth,
+  height: 760px,
+  layout: {stack: {direction: .column}},
+  fill: colors.surface.panel,
+  border: colors.border.line,
+  corner-radius: radius.radius.overlay,
+  overflow: .clip,
+  children: [header, listArea],
+
+  header = frame {
+    width: 100%,
+    min-height: spacing.control.panelHeaderHeight,
+    layout: {
+      stack: {
+        justify-content: .space-between,
+        align-items: .center,
+        item-gap: spacing.gap.md
+      }
+    },
+    border: {color: colors.border.line, sides: .bottom},
+    padding: [spacing.padding.xs, spacing.padding.md],
+    children: [brandGroup, headerActions],
+
+    brandGroup = frame {
+      layout: {stack: {align-items: .center, item-gap: spacing.gap.md}},
+      children: [logoMark, title],
+
+      logoMark = asset {
+        width: 22px,
+        height: 22px,
+        contents: brandLogo
+      }
+
+      title = text : typography.bodySemibold {
+        contents: "Workspaces"
+      }
+    }
+
+    headerActions = frame {
+      layout: {stack: {align-items: .center, item-gap: spacing.gap.xxs}},
+      children: [settingsButton, collapseButton],
+
+      settingsButton = frame : btn.iconOnly {
+        glyph {
+          contents: settingsIcon
+        }
+      }
+
+      collapseButton = frame : btn.iconOnly {
+        glyph {
+          contents: panelIcon
+        }
+      }
+    }
+  }
+
+  listArea = frame {
+    width: 100%,
+    height: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.gap.xxs}},
+    padding: spacing.padding.md,
+    children: [
+      newWorkspaceRow,
+      wsActive,
+      wsRunning,
+      wsAttention,
+      wsReady,
+      parkedHeader
+    ],
+
+    newWorkspaceRow = frame {
+      width: 100%,
+      min-height: spacing.control.contentRowHeight,
+      layout: {stack: {align-items: .center, item-gap: spacing.gap.sm}},
+      corner-radius: radius.radius.round,
+      padding: [spacing.padding.xs, spacing.padding.sm],
+      children: [badgeSlot, label],
+
+      badgeSlot = frame {
+        width: 22px,
+        height: 22px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        children: badge,
+
+        badge = frame : status.addBadge {}
+      }
+
+      label = text : typography.body {
+        contents: "New workspace",
+        fill[0].color: colors.ink.bright
+      }
+    }
+
+    wsActive = frame {
+      width: 100%,
+      min-height: spacing.control.contentRowHeight,
+      layout: {
+        stack: {
+          justify-content: .space-between,
+          align-items: .center,
+          item-gap: spacing.gap.sm
+        }
+      },
+      fill: colors.semantic.accentSoft,
+      corner-radius: radius.radius.round,
+      padding: [
+        spacing.padding.xs,
+        spacing.padding.md,
+        spacing.padding.xs,
+        spacing.padding.sm
+      ],
+      children: [leftGroup, activeStatus],
+
+      leftGroup = frame {
+        layout: {stack: {align-items: .center, item-gap: spacing.gap.sm}},
+        children: [swatchSlot, name],
+
+        swatchSlot = frame {
+          width: 22px,
+          height: 22px,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          children: swatch,
+
+          swatch = shape {
+            width: spacing.control.templateSwatch,
+            height: spacing.control.templateSwatch,
+            fill: colors.swatches.blue,
+            type: .rect,
+            corner-radius: radius.radius.indicator
+          }
+        }
+
+        name = text : typography.body {
+          contents: "elyx-design-files",
+          fill[0].color: colors.ink.bright
+        }
+      }
+
+      activeStatus = shape : status.running {}
+    }
+
+    wsRunning = frame {
+      width: 100%,
+      min-height: spacing.control.contentRowHeight,
+      layout: {
+        stack: {
+          justify-content: .space-between,
+          align-items: .center,
+          item-gap: spacing.gap.sm
+        }
+      },
+      corner-radius: radius.radius.round,
+      padding: [
+        spacing.padding.xs,
+        spacing.padding.md,
+        spacing.padding.xs,
+        spacing.padding.sm
+      ],
+      children: [leftGroup, dot],
+
+      leftGroup = frame {
+        layout: {stack: {align-items: .center, item-gap: spacing.gap.sm}},
+        children: [swatchSlot, name],
+
+        swatchSlot = frame {
+          width: 22px,
+          height: 22px,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          children: swatch,
+
+          swatch = shape {
+            width: spacing.control.templateSwatch,
+            height: spacing.control.templateSwatch,
+            fill: colors.swatches.emerald,
+            type: .rect,
+            corner-radius: radius.radius.indicator
+          }
+        }
+
+        name = text : typography.body {
+          contents: "surface-lighting-tuner"
+        }
+      }
+
+      dot = shape : status.success {}
+    }
+
+    wsAttention = frame {
+      width: 100%,
+      min-height: spacing.control.contentRowHeight,
+      layout: {
+        stack: {
+          justify-content: .space-between,
+          align-items: .center,
+          item-gap: spacing.gap.sm
+        }
+      },
+      corner-radius: radius.radius.round,
+      padding: [
+        spacing.padding.xs,
+        spacing.padding.md,
+        spacing.padding.xs,
+        spacing.padding.sm
+      ],
+      children: [leftGroup, dot],
+
+      leftGroup = frame {
+        layout: {stack: {align-items: .center, item-gap: spacing.gap.sm}},
+        children: [swatchSlot, name],
+
+        swatchSlot = frame {
+          width: 22px,
+          height: 22px,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          children: swatch,
+
+          swatch = shape {
+            width: spacing.control.templateSwatch,
+            height: spacing.control.templateSwatch,
+            fill: colors.swatches.violet,
+            type: .rect,
+            corner-radius: radius.radius.indicator
+          }
+        }
+
+        name = text : typography.body {
+          contents: "ios-serve-sim-review"
+        }
+      }
+
+      dot = shape : status.attention {}
+    }
+
+    wsReady = frame {
+      width: 100%,
+      min-height: spacing.control.contentRowHeight,
+      layout: {
+        stack: {
+          justify-content: .space-between,
+          align-items: .center,
+          item-gap: spacing.gap.sm
+        }
+      },
+      corner-radius: radius.radius.round,
+      padding: [
+        spacing.padding.xs,
+        spacing.padding.md,
+        spacing.padding.xs,
+        spacing.padding.sm
+      ],
+      children: leftGroup,
+
+      leftGroup = frame {
+        layout: {stack: {align-items: .center, item-gap: spacing.gap.sm}},
+        children: [swatchSlot, name],
+
+        swatchSlot = frame {
+          width: 22px,
+          height: 22px,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          children: swatch,
+
+          swatch = shape {
+            width: spacing.control.templateSwatch,
+            height: spacing.control.templateSwatch,
+            fill: colors.swatches.amber,
+            type: .rect,
+            corner-radius: radius.radius.indicator
+          }
+        }
+
+        name = text : typography.body {
+          contents: "release-notes-draft"
+        }
+      }
+    }
+
+    parkedHeader = frame {
+      width: 100%,
+      min-height: spacing.control.contentRowHeight,
+      layout: {stack: {align-items: .center, item-gap: spacing.gap.sm}},
+      padding: [spacing.padding.md, spacing.padding.md, spacing.padding.xs],
+      children: [chevron, parkedLabel],
+
+      chevron = asset {
+        width: spacing.control.iconSmall,
+        height: spacing.control.iconSmall,
+        fill: colors.ink.muted,
+        contents: disclosureIcon
+      }
+
+      parkedLabel = text : typography.body {
+        contents: "Parked (3)",
+        fill[0].color: colors.ink.muted
+      }
+    }
+  }
+}

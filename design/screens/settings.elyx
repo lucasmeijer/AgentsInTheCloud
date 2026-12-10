@@ -1,0 +1,737 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/spacing.elyx" as spacing
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as btn
+import "design/icons/settings.svg" as settingsIcon
+import "design/controls/textEntry.elyx" as entry
+import "design/controls/status.elyx" as status
+import "design/icons/exclamation.svg" as exclamationIcon
+import "design/icons/close.svg" as closeIcon
+import "design/icons/cloud.svg" as cloudIcon
+import "design/icons/usage.svg" as usageIcon
+import "design/icons/panel.svg" as panelIcon
+import "design/icons/copy.svg" as copyIcon
+import "design/icons/qr-code.svg" as qrCodeIcon
+import "design/icons/forward.svg" as chevronRightIcon
+import "design/icons/brand-github.svg" as githubIcon
+import "design/icons/brand-gitlab.svg" as gitlabIcon
+import "design/icons/brand-bitbucket.svg" as bitbucketIcon
+import "design/icons/brand-openai.svg" as openaiIcon
+import "design/icons/brand-anthropic.svg" as anthropicIcon
+import "design/icons/brand-ollama.svg" as ollamaIcon
+import "design/icons/brand-xai.svg" as xaiIcon
+import "design/icons/brand-gemini.svg" as geminiIcon
+import "./emptyWorkspace.elyx" as emptyScreen
+
+// Exact 1:1 mirror of the live production Settings page (GET /settings at 1440x900).
+// Source: apps/web/src/server/settings/
+file {}
+
+export settingsScreen = frame {
+  doc: "1:1 mirror of production GET /settings (1440x900): Workspaces sidebar and centered 960x884 Settings panel.",
+  meta: {code: "apps/web/src/server/settings/"},
+  left: 40px,
+  top: 40px,
+  width: 1440px,
+  height: 900px,
+  fill: colors.surface.bg,
+  overflow: .clip,
+  children: [sidebarPane, settingsPanel],
+
+  sidebarPane = frame {
+    left: 8px,
+    top: 8px,
+    width: spacing.shell.workspacePaneWidth,
+    height: 884px,
+    layout: {stack: {direction: .column}},
+    fill: colors.surface.panel,
+    border: colors.border.panelOutline,
+    corner-radius: radius.radius.overlay,
+    overflow: .clip,
+    children: [header, newWorkspaceWrap],
+
+    header = frame {
+      width: 100%,
+      height: spacing.control.panelHeaderHeight,
+      layout: {
+        stack: {
+          justify-content: .space-between,
+          align-items: .center,
+          item-gap: spacing.gap.md
+        }
+      },
+      border: {color: colors.border.line, sides: .bottom},
+      padding: [0px, spacing.padding.md],
+      children: [titleGroup, headerButtons],
+
+      titleGroup = frame {
+        layout: {stack: {align-items: .center, item-gap: spacing.gap.md}},
+        children: [cloudMark, heading],
+
+        cloudMark = asset {
+          width: 17px,
+          height: 17px,
+          fill: colors.ink.default,
+          contents: cloudIcon
+        }
+
+        heading = text : typography.body {
+          contents: "Workspaces"
+        }
+      }
+
+      headerButtons = frame {
+        layout: {stack: {align-items: .center, item-gap: spacing.gap.xxs}},
+        children: [alertBtn, usageBtn, settingsBtn, collapseBtn],
+
+        alertBtn = frame : btn.iconOnly {
+          glyph {
+            contents: exclamationIcon
+          }
+        }
+
+        usageBtn = frame : btn.iconOnly {
+          glyph {
+            contents: usageIcon
+          }
+        }
+
+        settingsBtn = frame : btn.iconOnly {
+          glyph {
+            contents: settingsIcon
+          }
+        }
+
+        collapseBtn = frame : btn.iconOnly {
+          glyph {
+            contents: panelIcon
+          }
+        }
+      }
+    }
+
+    newWorkspaceWrap = frame {
+      width: 100%,
+      layout: {stack: {direction: .column}},
+      padding: [spacing.padding.md, spacing.padding.md, 0px],
+      children: newWorkspaceRow,
+
+      newWorkspaceRow = frame {
+        width: 100%,
+        height: 29px,
+        layout: {stack: {align-items: .center, item-gap: spacing.gap.xs}},
+        fill: colors.semantic.firstWorkspaceBg,
+        border: colors.semantic.firstWorkspaceBorder,
+        corner-radius: radius.radius.round,
+        padding: [0px, spacing.padding.md, 0px, spacing.padding.xs],
+        connections: {target: emptyScreen.emptyWorkspaceScreen},
+        children: [badgeSlot, label],
+
+        badgeSlot = frame {
+          width: 22px,
+          height: 22px,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          children: plusBadge,
+
+          plusBadge = frame : status.addBadge {}
+        }
+
+        label = text : typography.body {
+          contents: "New workspace",
+          fill[0].color: colors.semantic.accent
+        }
+      }
+    }
+  }
+
+  settingsPanel = frame {
+    left: 382px,
+    top: 8px,
+    width: 960px,
+    height: 884px,
+    layout: {stack: {direction: .column}},
+    fill: colors.surface.panel,
+    border: colors.border.panelOutline,
+    corner-radius: radius.radius.overlay,
+    overflow: .clip,
+    children: [panelHeader, panelBody],
+
+    panelHeader = frame {
+      width: 100%,
+      height: spacing.control.panelHeaderHeight,
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      border: {color: colors.border.line, sides: .bottom},
+      padding: [0px, spacing.padding.md],
+      children: [headerLeft, closeButton],
+
+      headerLeft = frame {
+        layout: {stack: {align-items: .center, item-gap: spacing.gap.md}},
+        children: [gearIcon, panelTitle],
+
+        gearIcon = asset {
+          width: 17px,
+          height: 17px,
+          fill: colors.ink.default,
+          contents: settingsIcon
+        }
+
+        panelTitle = text : typography.body {
+          contents: "Settings"
+        }
+      }
+
+      closeButton = frame : btn.iconOnly {
+        connections[0].target: emptyScreen.emptyWorkspaceScreen,
+
+        glyph {
+          contents: closeIcon
+        }
+      }
+    }
+
+    panelBody = frame {
+      width: 100%,
+      height: 100%,
+      layout: {stack: {direction: .column, align-items: .center}},
+      padding: [24px, 0px],
+      children: settingsColumn,
+
+      settingsColumn = frame {
+        width: 712px,
+        layout: {stack: {direction: .column, item-gap: 24px}},
+        children: [
+          themeRow,
+          dictationRow,
+          commitRow,
+          gitHostingCard,
+          updateChannelRow,
+          updatesSection,
+          urlSection,
+          suggestedPromptsRow,
+          disclosureList
+        ],
+
+        themeRow = frame {
+          width: 100%,
+          layout: {
+            stack: {justify-content: .space-between, align-items: .center}
+          },
+          children: [rowLabel, themeBtn],
+
+          rowLabel = text : typography.body {
+            contents: "Theme"
+          }
+
+          themeBtn = frame : btn.button {
+            width: 108px,
+
+            label {
+              contents: "Cappuccino"
+            }
+          }
+        }
+
+        dictationRow = frame {
+          width: 100%,
+          layout: {
+            stack: {justify-content: .space-between, align-items: .center}
+          },
+          children: [rowLabel, dictBtn],
+
+          rowLabel = text : typography.body {
+            contents: "Dictation"
+          }
+
+          dictBtn = frame : btn.button {
+            width: 300px,
+
+            label {
+              contents: "Nemotron English — English streami..."
+            }
+          }
+        }
+
+        commitRow = frame {
+          width: 100%,
+          layout: {stack: {item-gap: 16px}},
+          children: [nameCol, emailCol],
+
+          nameCol = frame {
+            width: 348px,
+            layout: {stack: {direction: .column, item-gap: 8px}},
+            children: [fieldLabel, fieldInput],
+
+            fieldLabel = text : typography.body {
+              contents: "Commit author name"
+            }
+
+            fieldInput = frame : entry.placeholder {
+              width: 100%,
+
+              value {
+                contents: "Ada Lovelace"
+              }
+            }
+          }
+
+          emailCol = frame {
+            width: 348px,
+            layout: {stack: {direction: .column, item-gap: 8px}},
+            children: [fieldLabel, fieldInput],
+
+            fieldLabel = text : typography.body {
+              contents: "Commit author email"
+            }
+
+            fieldInput = frame : entry.placeholder {
+              width: 100%,
+
+              value {
+                contents: "ada@example.com"
+              }
+            }
+          }
+        }
+
+        gitHostingCard = frame {
+          width: 100%,
+          layout: {stack: {direction: .column}},
+          fill: colors.surface.bg,
+          border: colors.border.line,
+          corner-radius: radius.radius.surface,
+          overflow: .clip,
+          children: [githubRow, gitlabRow, bitbucketRow],
+
+          githubRow = frame {
+            width: 100%,
+            height: 53px,
+            layout: {
+              stack: {justify-content: .space-between, align-items: .center}
+            },
+            border: {color: colors.border.line, sides: .bottom},
+            padding: [0px, 12px],
+            children: [providerLeft, disconnectBtn],
+
+            providerLeft = frame {
+              layout: {stack: {align-items: .center, item-gap: 12px}},
+              children: [badge, title],
+
+              badge = frame {
+                width: 34px,
+                height: 34px,
+                layout: {
+                  stack: {justify-content: .center, align-items: .center}
+                },
+                fill: rgb(14.1176%, 16.0784%, 18.43%),
+                corner-radius: radius.radius.control,
+                children: mark,
+
+                mark = asset {
+                  width: 18px,
+                  height: 18px,
+                  fill: .white,
+                  contents: githubIcon
+                }
+              }
+
+              title = text : typography.bodySemibold {
+                contents: "GitHub"
+              }
+            }
+
+            disconnectBtn = frame : btn.danger {
+              width: 104px,
+
+              label {
+                contents: "Disconnect"
+              }
+            }
+          }
+
+          gitlabRow = frame {
+            width: 100%,
+            height: 53px,
+            layout: {
+              stack: {justify-content: .space-between, align-items: .center}
+            },
+            border: {color: colors.border.line, sides: .bottom},
+            padding: [0px, 12px],
+            children: [providerLeft, connectBtn],
+
+            providerLeft = frame {
+              layout: {stack: {align-items: .center, item-gap: 12px}},
+              children: [badge, title],
+
+              badge = frame {
+                width: 34px,
+                height: 34px,
+                layout: {
+                  stack: {justify-content: .center, align-items: .center}
+                },
+                fill: rgb(98.82%, 42.7451%, 14.9%),
+                corner-radius: radius.radius.control,
+                children: mark,
+
+                mark = asset {
+                  width: 18px,
+                  height: 18px,
+                  fill: .white,
+                  contents: gitlabIcon
+                }
+              }
+
+              title = text : typography.bodySemibold {
+                contents: "GitLab"
+              }
+            }
+
+            connectBtn = frame : btn.button {
+              width: 84px,
+
+              label {
+                contents: "Connect"
+              }
+            }
+          }
+
+          bitbucketRow = frame {
+            width: 100%,
+            height: 52px,
+            layout: {
+              stack: {justify-content: .space-between, align-items: .center}
+            },
+            padding: [0px, 12px],
+            children: [providerLeft, connectBtn],
+
+            providerLeft = frame {
+              layout: {stack: {align-items: .center, item-gap: 12px}},
+              children: [badge, title],
+
+              badge = frame {
+                width: 34px,
+                height: 34px,
+                layout: {
+                  stack: {justify-content: .center, align-items: .center}
+                },
+                fill: rgb(0%, 32.1569%, 80%),
+                corner-radius: radius.radius.control,
+                children: mark,
+
+                mark = asset {
+                  width: 18px,
+                  height: 18px,
+                  fill: .white,
+                  contents: bitbucketIcon
+                }
+              }
+
+              title = text : typography.bodySemibold {
+                contents: "Bitbucket"
+              }
+            }
+
+            connectBtn = frame : btn.button {
+              width: 84px,
+
+              label {
+                contents: "Connect"
+              }
+            }
+          }
+        }
+
+        updateChannelRow = frame {
+          width: 100%,
+          layout: {
+            stack: {justify-content: .space-between, align-items: .center}
+          },
+          children: [rowLabel, channelToggle],
+
+          rowLabel = text : typography.body {
+            contents: "Update channel"
+          }
+
+          channelToggle = frame {
+            layout: {stack: {align-items: .center, item-gap: spacing.gap.xxs}},
+            fill: colors.surface.panel,
+            border: colors.border.lineStrong,
+            corner-radius: radius.radius.round,
+            padding: spacing.gap.xxs,
+            children: [stableOpt, latestOpt],
+
+            stableOpt = frame {
+              height: spacing.control.buttonHeight,
+              layout: {stack: {justify-content: .center, align-items: .center}},
+              corner-radius: radius.radius.round,
+              padding: [0px, spacing.padding.lg],
+              children: lbl,
+
+              lbl = text : typography.body {
+                contents: "Stable",
+                fill[0].color: colors.ink.muted
+              }
+            }
+
+            latestOpt = frame {
+              height: spacing.control.buttonHeight,
+              layout: {stack: {justify-content: .center, align-items: .center}},
+              fill: colors.semantic.accentSoft,
+              border: colors.border.toggleSelected,
+              corner-radius: radius.radius.round,
+              padding: [0px, spacing.padding.lg],
+              children: lbl,
+
+              lbl = text : typography.body {
+                contents: "Latest",
+                fill[0].color: colors.ink.bright
+              }
+            }
+          }
+        }
+
+        updatesSection = frame {
+          width: 100%,
+          layout: {stack: {direction: .column, item-gap: 4px}},
+          children: [secTitle, secBody],
+
+          secTitle = text : typography.body {
+            contents: "Updates"
+          }
+
+          secBody = text : typography.body {
+            contents: "Updates require a System-managed installation."
+          }
+        }
+
+        urlSection = frame {
+          width: 100%,
+          layout: {stack: {direction: .column, item-gap: 8px}},
+          children: [secTitle, urlRow],
+
+          secTitle = text : typography.body {
+            contents: "AgentsInTheCloud URL"
+          }
+
+          urlRow = frame {
+            layout: {stack: {align-items: .center, item-gap: spacing.gap.md}},
+            children: [urlText, copyBtn, qrBtn],
+
+            urlText = text : typography.body {
+              contents: "http://localhost:3000"
+            }
+
+            copyBtn = frame : btn.iconOnly {
+              glyph {
+                contents: copyIcon
+              }
+            }
+
+            qrBtn = frame : btn.iconOnly {
+              glyph {
+                contents: qrCodeIcon
+              }
+            }
+          }
+        }
+
+        suggestedPromptsRow = frame {
+          width: 100%,
+          layout: {
+            stack: {justify-content: .space-between, align-items: .center}
+          },
+          children: [rowLabel, onOffToggle],
+
+          rowLabel = text : typography.body {
+            contents: "Suggested prompts"
+          }
+
+          onOffToggle = frame {
+            layout: {stack: {align-items: .center, item-gap: spacing.gap.xxs}},
+            fill: colors.surface.panel,
+            border: colors.border.lineStrong,
+            corner-radius: radius.radius.round,
+            padding: spacing.gap.xxs,
+            children: [onOpt, offOpt],
+
+            onOpt = frame {
+              height: spacing.control.buttonHeight,
+              layout: {stack: {justify-content: .center, align-items: .center}},
+              fill: colors.semantic.accentSoft,
+              border: colors.border.toggleSelected,
+              corner-radius: radius.radius.round,
+              padding: [0px, spacing.padding.lg],
+              children: lbl,
+
+              lbl = text : typography.body {
+                contents: "On",
+                fill[0].color: colors.ink.bright
+              }
+            }
+
+            offOpt = frame {
+              height: spacing.control.buttonHeight,
+              layout: {stack: {justify-content: .center, align-items: .center}},
+              corner-radius: radius.radius.round,
+              padding: [0px, spacing.padding.lg],
+              children: lbl,
+
+              lbl = text : typography.body {
+                contents: "Off"
+              }
+            }
+          }
+        }
+
+        disclosureList = frame {
+          width: 100%,
+          layout: {stack: {direction: .column, item-gap: 18px}},
+          children: [modelsRow, globalRow, hostRow],
+
+          modelsRow = frame {
+            layout: {stack: {align-items: .center, item-gap: spacing.gap.md}},
+            children: [chev, lbl, badges],
+
+            chev = asset {
+              width: 14px,
+              height: 14px,
+              fill: colors.ink.default,
+              contents: chevronRightIcon
+            }
+
+            lbl = text : typography.body {
+              contents: "Models"
+            }
+
+            badges = frame {
+              layout: {stack: {align-items: .center, item-gap: 6px}},
+              children: [b1, b2, b3, b4, b5],
+
+              b1 = frame {
+                width: 34px,
+                height: 34px,
+                layout: {
+                  stack: {justify-content: .center, align-items: .center}
+                },
+                fill: rgb(6.27%, 63.92%, 49.8%),
+                corner-radius: radius.radius.control,
+                children: m,
+
+                m = asset {
+                  width: 18px,
+                  height: 18px,
+                  fill: .white,
+                  contents: openaiIcon
+                }
+              }
+
+              b2 = frame {
+                width: 34px,
+                height: 34px,
+                layout: {
+                  stack: {justify-content: .center, align-items: .center}
+                },
+                fill: rgb(83.1373%, 63.5294%, 49.8%),
+                corner-radius: radius.radius.control,
+                children: m,
+
+                m = asset {
+                  width: 18px,
+                  height: 18px,
+                  fill: .white,
+                  contents: anthropicIcon
+                }
+              }
+
+              b3 = frame {
+                width: 34px,
+                height: 34px,
+                layout: {
+                  stack: {justify-content: .center, align-items: .center}
+                },
+                fill: rgb(14.1176%, 16.0784%, 18.43%),
+                corner-radius: radius.radius.control,
+                children: m,
+
+                m = asset {
+                  width: 18px,
+                  height: 18px,
+                  fill: .white,
+                  contents: ollamaIcon
+                }
+              }
+
+              b4 = frame {
+                width: 34px,
+                height: 34px,
+                layout: {
+                  stack: {justify-content: .center, align-items: .center}
+                },
+                fill: rgb(6.6667%, 6.6667%, 6.6667%),
+                corner-radius: radius.radius.control,
+                children: m,
+
+                m = asset {
+                  width: 18px,
+                  height: 18px,
+                  fill: .white,
+                  contents: xaiIcon
+                }
+              }
+
+              b5 = frame {
+                width: 34px,
+                height: 34px,
+                layout: {
+                  stack: {justify-content: .center, align-items: .center}
+                },
+                fill: rgb(25.88%, 52.1569%, 95.6863%),
+                corner-radius: radius.radius.control,
+                children: m,
+
+                m = asset {
+                  width: 18px,
+                  height: 18px,
+                  fill: .white,
+                  contents: geminiIcon
+                }
+              }
+            }
+          }
+
+          globalRow = frame {
+            layout: {stack: {align-items: .center, item-gap: spacing.gap.md}},
+            children: [chev, lbl],
+
+            chev = asset {
+              width: 14px,
+              height: 14px,
+              fill: colors.ink.default,
+              contents: chevronRightIcon
+            }
+
+            lbl = text : typography.body {
+              contents: "Global workspace settings that apply to all new workspaces"
+            }
+          }
+
+          hostRow = frame {
+            layout: {stack: {align-items: .center, item-gap: spacing.gap.md}},
+            children: [chev, lbl],
+
+            chev = asset {
+              width: 14px,
+              height: 14px,
+              fill: colors.ink.default,
+              contents: chevronRightIcon
+            }
+
+            lbl = text : typography.body {
+              contents: "Host"
+            }
+          }
+        }
+      }
+    }
+  }
+}

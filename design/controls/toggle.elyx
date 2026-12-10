@@ -1,0 +1,89 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/spacing.elyx" as spacing
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+
+// Mutually exclusive visible choices: button toggle and underlined text toggle.
+// Source: packages/design-system/src/toggle/toggle.css
+file {}
+
+export buttonToggle = frame {
+  meta: {code: "packages/design-system/src/toggle/toggle-html.ts#toggleHtml"},
+  left: 40px,
+  top: 40px,
+  layout: {stack: {align-items: .center, item-gap: spacing.gap.xxs}},
+  fill: colors.surface.panel,
+  border: colors.border.lineStrong,
+  corner-radius: radius.radius.round,
+  padding: spacing.gap.xxs,
+  children: [activeOption, secondOption, thirdOption],
+
+  activeOption = frame {
+    height: spacing.control.buttonHeight,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    fill: colors.semantic.accentSoft,
+    border: colors.border.toggleSelected,
+    corner-radius: radius.radius.round,
+    padding: [0px, spacing.padding.lg],
+    children: activeLabel,
+
+    activeLabel = text : typography.body {
+      contents: "Daylight",
+      fill[0].color: colors.ink.bright
+    }
+  }
+
+  secondOption = frame {
+    height: spacing.control.buttonHeight,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    corner-radius: radius.radius.round,
+    padding: [0px, spacing.padding.lg],
+    children: secondLabel,
+
+    secondLabel = text : typography.body {
+      contents: "Tokyo Night"
+    }
+  }
+
+  thirdOption = frame {
+    height: spacing.control.buttonHeight,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    corner-radius: radius.radius.round,
+    padding: [0px, spacing.padding.lg],
+    children: thirdLabel,
+
+    thirdLabel = text : typography.body {
+      contents: "Midnight"
+    }
+  }
+}
+
+export textToggle = frame {
+  meta: {code: "packages/design-system/src/toggle/toggle.css#.text-toggle"},
+  left: 40px,
+  top: 120px,
+  layout: {stack: {align-items: .center, item-gap: spacing.gap.md}},
+  children: [selectedItem, otherItem],
+
+  selectedItem = frame {
+    layout: {stack: {direction: .column, item-gap: spacing.gap.xxs}},
+    children: [selectedLabel, underline],
+
+    selectedLabel = text : typography.body {
+      contents: "Unified",
+      fill[0].color: colors.ink.bright
+    }
+
+    underline = shape {
+      width: 100%,
+      height: 1px,
+      fill: colors.ink.bright,
+      type: .rect
+    }
+  }
+
+  otherItem = text : typography.body {
+    contents: "Split",
+    fill[0].color: colors.ink.muted
+  }
+}

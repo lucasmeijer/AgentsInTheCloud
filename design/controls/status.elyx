@@ -1,0 +1,177 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/spacing.elyx" as spacing
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+import "design/icons/check.svg" as checkIcon
+import "design/icons/plus.svg" as plusIcon
+import "design/icons/exclamation.svg" as exclamationIcon
+import "design/icons/close.svg" as closeIcon
+
+// Semantic status dots, step status list items, and the leading add badge.
+// Source: packages/design-system/src/status/status.css and add-badge/add-badge.css
+file {}
+
+@variants(attention, success, danger, running)
+export statusDot = shape {
+  meta: {code: "packages/design-system/src/status/status.css#.status-dot"},
+  left: 40px,
+  top: 40px,
+  width: spacing.control.statusDot,
+  height: spacing.control.statusDot,
+  fill: colors.ink.muted,
+  type: .ellipse
+}
+
+export attention = shape : statusDot {
+  left: 80px,
+  top: 40px,
+  fill[0].color: colors.semantic.warning
+}
+
+export success = shape : statusDot {
+  left: 120px,
+  top: 40px,
+  fill[0].color: colors.semantic.success
+}
+
+export danger = shape : statusDot {
+  left: 160px,
+  top: 40px,
+  fill[0].color: colors.semantic.danger
+}
+
+export running = shape : statusDot {
+  left: 200px,
+  top: 38px,
+  width: 12px,
+  height: 12px,
+  border[0].color: colors.semantic.accent,
+  border[0].width: 1.5px,
+  fill[0]: .nil
+}
+
+export addBadge = frame {
+  meta: {
+    code: "packages/design-system/src/add-badge/add-badge-html.ts#addBadgeHtml"
+  },
+  left: 260px,
+  top: 36px,
+  width: spacing.control.addBadge,
+  height: spacing.control.addBadge,
+  layout: {stack: {justify-content: .center, align-items: .center}},
+  fill: colors.semantic.accent,
+  corner-radius: radius.radius.round,
+  children: glyph,
+
+  glyph = asset {
+    width: 11px,
+    height: 11px,
+    fill: colors.surface.panel,
+    contents: plusIcon
+  }
+}
+
+@variants(checked, warning, failed, busy)
+export statusListItem = frame {
+  meta: {
+    code: "packages/design-system/src/status/status.css#.status-list__item"
+  },
+  left: 40px,
+  top: 100px,
+  layout: {stack: {align-items: .center, item-gap: spacing.gap.md}},
+  children: [marker, label],
+
+  marker = frame {
+    width: 20px,
+    height: 20px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    border: colors.border.lineStrong,
+    corner-radius: radius.radius.round,
+    children: markerIcon,
+
+    markerIcon = asset {
+      width: 12px,
+      height: 12px,
+      display: .none,
+      fill: colors.ink.muted,
+      contents: checkIcon
+    }
+  }
+
+  label = text : typography.body {
+    contents: "Waiting for workspace container"
+  }
+}
+
+export checked = frame : statusListItem {
+  left: 40px,
+  top: 150px,
+
+  label {
+    fill[0].color: colors.ink.bright,
+    contents: "Workspace image ready"
+  }
+
+  marker {
+    fill[0].color: colors.semantic.accentSoft,
+    border[0]: .nil,
+
+    markerIcon {
+      fill[0].color: colors.semantic.accent,
+      display: .visible
+    }
+  }
+}
+
+export warning = frame : statusListItem {
+  left: 40px,
+  top: 200px,
+
+  marker {
+    border[0].color: colors.semantic.warning,
+
+    markerIcon {
+      fill[0].color: colors.semantic.warning,
+      contents: exclamationIcon,
+      display: .visible
+    }
+  }
+
+  label {
+    contents: "SSH agent forwarding unavailable"
+  }
+}
+
+export failed = frame : statusListItem {
+  left: 40px,
+  top: 250px,
+
+  label {
+    fill[0].color: colors.ink.bright,
+    contents: "Failed to clone repository"
+  }
+
+  marker {
+    border[0].color: colors.semantic.danger,
+
+    markerIcon {
+      fill[0].color: colors.semantic.danger,
+      contents: closeIcon,
+      display: .visible
+    }
+  }
+}
+
+export busy = frame : statusListItem {
+  left: 40px,
+  top: 300px,
+
+  marker {
+    border[0].color: colors.semantic.accent,
+    border[0].width: 2px
+  }
+
+  label {
+    contents: "Installing workspace dependencies..."
+  }
+}

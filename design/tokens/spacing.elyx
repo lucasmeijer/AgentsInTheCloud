@@ -1,0 +1,46 @@
+// Layout, control, and surface spacing tokens for AgentsInTheCloud.
+// Source: packages/design-system/src/design-system.css and apps/web/public/style.css
+file {}
+
+export gap = tokens {
+  xxs: 2,
+  xs: 4,
+  sm: 6,
+  md: 8,
+  lg: 12,
+  xl: 16,
+  xxl: 24
+}
+
+export padding = tokens {
+  xs: 4,
+  sm: 6,
+  md: 8,
+  lg: 12,
+  xl: 16,
+  xxl: 24
+}
+
+export control = tokens {
+  buttonHeight: 26,
+  popularButtonHeight: 37,
+  popularIconButtonSize: 38,
+  contentRowHeight: 28,
+  textFieldHeight: 34,
+  toolbarHeight: 38,
+  panelHeaderHeight: 45,
+  panelFooterHeight: 53,
+  iconSmall: 14,
+  iconMedium: 16,
+  iconLarge: 20,
+  statusDot: 8,
+  addBadge: 16,
+  templateSwatch: 14
+}
+
+export shell = tokens {
+  gap: 8,
+  workspacePaneWidth: 275,
+  agentPaneWidth: 520,
+  dialogWidth: 640
+}

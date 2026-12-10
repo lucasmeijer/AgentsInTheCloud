@@ -1,0 +1,70 @@
+import "./colors.dark.elyx" as dark
+
+// Nord dark theme overrides — extracted 1:1 from live Chromium getComputedStyle.
+// Source: packages/design-system/src/design-system.css [data-theme="nord"]
+@context(appearance="dark", theme="nord")
+file {}
+
+export nordSurface = tokens : dark.darkSurface {
+  bg: rgb(18.0392%, 20.39%, 25.098%),
+  panel: rgb(20%, 22.7451%, 27.84%),
+  elev: rgb(23.1373%, 25.88%, 32.1569%),
+  regionHeader: rgb(16.8093%, 19%, 23.3868%, 88%),
+  source: rgb(16.2353%, 18.35%, 22.5882%, 80%),
+  output: rgb(14.9468%, 16.8964%, 20.7955%, 70%),
+  code: rgb(13.7587%, 15.55%, 19.14%, 59%),
+  backdrop: rgb(0%, 0%, 0%, 55%),
+  shadow: rgb(0%, 0%, 0%, 50%),
+  panelInnerGlow: rgb(100%, 100%, 100%, 11%),
+  panelRimReflection: rgb(55.48%, 59.8667%, 67.2863%, 28%),
+  buttonRimReflection: rgb(64.8%, 68.2667%, 74.13%, 31.59%)
+}
+
+export nordBorder = tokens : dark.darkBorder {
+  line: rgb(25.49%, 29.0196%, 35.6863%),
+  lineStrong: rgb(29.8%, 33.7255%, 41.5686%),
+  panelOutline: rgb(30.16%, 33.7569%, 40.1255%),
+  warningLine: rgb(48.82%, 46.7255%, 42.27%),
+  dangerLine: rgb(42.78%, 32.1765%, 37.7451%),
+  button: rgb(31.0588%, 38.27%, 44.86%),
+  buttonHover: rgb(67.0588%, 81.7451%, 86.5098%),
+  buttonPrimary: rgb(37.74%, 49.38%, 55.87%),
+  buttonDanger: rgb(37.349%, 31.18%, 37.098%),
+  toggleSelected: rgb(38.85%, 51.23%, 57.7098%),
+  textEntryFocus: rgb(40.39%, 52.43%, 59.5686%)
+}
+
+export nordInk = tokens : dark.darkInk {
+  default: rgb(76.86%, 80%, 85.098%),
+  bright: rgb(92.549%, 93.7255%, 95.6863%),
+  muted: rgb(48.2353%, 53.33%, 61.96%),
+  faint: rgb(36.76%, 40.8157%, 47.95%)
+}
+
+export nordSemantic = tokens : dark.darkSemantic {
+  accent: rgb(53.33%, 75.29%, 81.5686%),
+  accentContrast: rgb(18.0392%, 20.39%, 25.098%),
+  accentSoft: rgb(25%, 30.6274%, 35.9%),
+  firstWorkspaceBg: rgb(53.33%, 75.29%, 81.5686%, 26%),
+  firstWorkspaceBorder: rgb(53.33%, 75.29%, 81.5686%, 45%),
+  buttonPrimaryBg: rgb(22.33%, 26.42%, 31.6%),
+  buttonDangerBg: rgb(23.29%, 23.66%, 28.6667%),
+  success: rgb(63.92%, 74.5098%, 54.9%),
+  successSoft: rgb(26.5882%, 30.5098%, 31.9%),
+  warning: rgb(92.1569%, 79.6078%, 54.5098%),
+  warningSoft: rgb(30.82%, 31.27%, 31.84%),
+  danger: rgb(74.9%, 38.0392%, 41.5686%),
+  dangerSoft: rgb(28.2353%, 25.0392%, 29.9%),
+  decorative: rgb(70.5882%, 55.6863%, 67.84%)
+}
+
+export nordSyntax = tokens : dark.darkSyntax {
+  keyword: rgb(50.5882%, 63.1373%, 75.6863%),
+  string: rgb(63.92%, 74.5098%, 54.9%),
+  number: rgb(70.5882%, 55.6863%, 67.84%),
+  comment: rgb(48.2353%, 53.33%, 61.96%),
+  function: rgb(53.33%, 75.29%, 81.5686%),
+  variable: rgb(81.5686%, 52.94%, 43.92%),
+  type: rgb(56.0784%, 73.7255%, 73.33%),
+  attribute: rgb(53.33%, 75.29%, 81.5686%)
+}

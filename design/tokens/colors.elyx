@@ -1,0 +1,83 @@
+import "./colors.dark.elyx" as dark
+
+// AgentsInTheCloud Daylight theme tokens — extracted 1:1 from live Chromium getComputedStyle.
+// Source: packages/design-system/src/design-system.css
+file {}
+
+@variants(dark.darkSurface)
+export surface = tokens {
+  bg: rgb(95.29%, 96.0784%, 97.6471%),
+  panel: .white,
+  elev: .white,
+  regionHeader: rgb(88.7968%, 89.5276%, 90.9893%, 88%),
+  source: rgb(85.76%, 86.47%, 87.88%, 80%),
+  output: rgb(78.958%, 79.6078%, 80.9076%, 70%),
+  code: rgb(72.68%, 73.28%, 74.4766%, 59%),
+  backdrop: rgb(0%, 0%, 0%, 45%),
+  shadow: rgb(7.84%, 11.76%, 23.5294%, 13%),
+  panelInnerGlow: rgb(100%, 100%, 100%, 11%),
+  panelRimReflection: rgb(70.9961%, 74.03%, 79.4275%, 28%),
+  buttonRimReflection: rgb(77.0667%, 79.4667%, 83.73%, 31.59%)
+}
+
+@variants(dark.darkBorder)
+export border = tokens {
+  line: rgb(91.37%, 92.94%, 95.29%),
+  lineStrong: rgb(86.6667%, 89.0196%, 92.549%),
+  panelOutline: rgb(87.8588%, 89.1294%, 91.3882%),
+  warningLine: rgb(82.5882%, 76.6078%, 63.31%),
+  dangerLine: rgb(88.2157%, 68.5098%, 70.0392%),
+  button: rgb(76%, 82.1176%, 94.6667%),
+  buttonHover: rgb(13.1373%, 30.1765%, 66.9%),
+  buttonPrimary: rgb(57.55%, 69.1294%, 93.91%),
+  buttonDanger: rgb(89.2078%, 76.1882%, 77.9765%),
+  toggleSelected: rgb(54.4784%, 66.96%, 93.7882%),
+  textEntryFocus: rgb(54.1961%, 66.43%, 92.37%)
+}
+
+@variants(dark.darkInk)
+export ink = tokens {
+  default: rgb(45.098%, 49.41%, 57.25%),
+  bright: rgb(10.5882%, 14.1176%, 20%),
+  muted: rgb(66.27%, 69.8%, 76.0784%),
+  faint: rgb(77.3%, 79.7882%, 84.27%)
+}
+
+@variants(dark.darkSemantic)
+export semantic = tokens {
+  accent: rgb(14.5098%, 38.82%, 92.1569%),
+  accentContrast: .white,
+  accentSoft: rgb(87.1765%, 90.82%, 98.82%),
+  firstWorkspaceBg: rgb(14.5098%, 38.82%, 92.1569%, 26%),
+  firstWorkspaceBorder: rgb(14.5098%, 38.82%, 92.1569%, 45%),
+  buttonPrimaryBg: rgb(94.0157%, 95.7176%, 99.45%),
+  buttonDangerBg: rgb(98.94%, 95.3882%, 95.3882%),
+  success: rgb(7.45%, 54.1176%, 32.1569%),
+  successSoft: rgb(86.1176%, 93.1176%, 89.82%),
+  warning: rgb(66.27%, 46.27%, 3.92%),
+  warningSoft: rgb(94.94%, 91.94%, 85.5882%),
+  danger: rgb(82.35%, 23.1373%, 23.1373%),
+  dangerSoft: rgb(97.35%, 88.47%, 88.47%),
+  decorative: rgb(48.6275%, 22.7451%, 92.94%)
+}
+
+@variants(dark.darkSyntax)
+export syntax = tokens {
+  keyword: rgb(81.1765%, 13.33%, 18.0392%),
+  string: rgb(3.92%, 18.82%, 41.1765%),
+  number: rgb(1.96%, 31.37%, 68.2353%),
+  comment: rgb(43.1373%, 46.6667%, 50.5882%),
+  function: rgb(50.98%, 31.37%, 87.45%),
+  variable: rgb(58.43%, 21.96%, 0%),
+  type: rgb(6.6667%, 38.82%, 16.0784%),
+  attribute: rgb(1.96%, 31.37%, 68.2353%)
+}
+
+export swatches = tokens {
+  blue: rgb(23.1373%, 50.98%, 96.47%),
+  emerald: rgb(6.27%, 72.549%, 50.5882%),
+  amber: rgb(96.0784%, 61.96%, 4.31%),
+  violet: rgb(54.5098%, 36.0784%, 96.47%),
+  rose: rgb(95.6863%, 24.7059%, 36.86%),
+  cyan: rgb(2.35%, 71.37%, 83.1373%)
+}

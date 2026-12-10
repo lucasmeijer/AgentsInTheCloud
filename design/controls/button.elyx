@@ -1,0 +1,138 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/spacing.elyx" as spacing
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+import "design/icons/plus.svg" as plusIcon
+import "design/icons/settings.svg" as settingsIcon
+
+// Shared pill action button with variants and desktop popular sizing.
+// Source: packages/design-system/src/button/button.css
+file {}
+
+@variants(
+  primary,
+  danger,
+  pressed,
+  disabled,
+  iconOnly,
+  iconOnlyPrimary,
+  popular
+)
+export button = frame {
+  doc: "Default pill action button (26px desktop height).",
+  meta: {code: "packages/design-system/src/button/button-html.ts#buttonHtml"},
+  left: 40px,
+  top: 40px,
+  height: spacing.control.buttonHeight,
+  layout: {
+    stack: {
+      justify-content: .center,
+      align-items: .center,
+      item-gap: spacing.gap.sm
+    }
+  },
+  fill: colors.surface.panel,
+  border: colors.border.button,
+  corner-radius: radius.radius.round,
+  padding: [0px, spacing.padding.lg],
+  children: label,
+
+  label = text : typography.body {
+    contents: "Action"
+  }
+}
+
+export primary = frame : button {
+  left: 200px,
+  top: 40px,
+  border[0].color: colors.border.buttonPrimary,
+  fill[0].color: colors.semantic.buttonPrimaryBg,
+
+  label {
+    fill[0].color: colors.ink.bright,
+    contents: "Save"
+  }
+}
+
+export danger = frame : button {
+  left: 340px,
+  top: 40px,
+  border[0].color: colors.border.buttonDanger,
+  fill[0].color: colors.semantic.buttonDangerBg,
+
+  label {
+    contents: "Delete"
+  }
+}
+
+export pressed = frame : button {
+  left: 490px,
+  top: 40px,
+  border[0].color: colors.semantic.accent,
+  fill[0].color: colors.semantic.accentSoft,
+
+  label {
+    fill[0].color: colors.ink.bright,
+    contents: "Selected"
+  }
+}
+
+export disabled = frame : button {
+  left: 650px,
+  top: 40px,
+  opacity: 0.45,
+
+  label {
+    contents: "Disabled"
+  }
+}
+
+export iconOnly = frame : button {
+  left: 40px,
+  top: 120px,
+  width: spacing.control.buttonHeight,
+  padding-left: 0px,
+  padding-right: 0px,
+  overrides: [insert(glyph, after = .nil), remove(button.label)],
+
+  glyph = asset {
+    width: spacing.control.iconSmall,
+    height: spacing.control.iconSmall,
+    fill: colors.ink.default,
+    contents: settingsIcon
+  }
+}
+
+export iconOnlyPrimary = frame : button {
+  left: 120px,
+  top: 120px,
+  width: spacing.control.buttonHeight,
+  padding-left: 0px,
+  padding-right: 0px,
+  border[0].color: colors.border.buttonPrimary,
+  fill[0].color: colors.semantic.buttonPrimaryBg,
+  overrides: [insert(glyph, after = .nil), remove(button.label)],
+
+  glyph = asset {
+    width: spacing.control.iconSmall,
+    height: spacing.control.iconSmall,
+    fill: colors.semantic.accent,
+    contents: plusIcon
+  }
+}
+
+export popular = frame : button {
+  doc: "Desktop popular button (37px height) for frequent actions.",
+  left: 200px,
+  top: 115px,
+  height: spacing.control.popularButtonHeight,
+  padding-left: spacing.padding.xl,
+  padding-right: spacing.padding.xl,
+  border[0].color: colors.border.buttonPrimary,
+  fill[0].color: colors.semantic.buttonPrimaryBg,
+
+  label {
+    fill[0].color: colors.ink.bright,
+    contents: "New workspace"
+  }
+}

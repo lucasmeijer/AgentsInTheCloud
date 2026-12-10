@@ -1,0 +1,481 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/spacing.elyx" as spacing
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as btn
+import "design/controls/contentRow.elyx" as row
+import "design/controls/textEntry.elyx" as entry
+import "design/controls/toggle.elyx" as tog
+import "design/controls/status.elyx" as status
+import "design/controls/warningBanner.elyx" as banner
+import "design/blocks/panel.elyx" as pnl
+import "design/blocks/tabStrip.elyx" as tabs
+import "design/blocks/disclosure.elyx" as disc
+import "design/blocks/composer.elyx" as comp
+import "packages/design-system/src/icons/agents-in-the-cloud-brand.png" as brandLogo
+
+// Visual overview of the AgentsInTheCloud design system: tokens, typography,
+// controls, and reusable blocks, shown in both Daylight and Tokyo Night dark mode.
+file {}
+
+export designSystemOverview = frame {
+  doc: "AgentsInTheCloud Design System Overview (Daylight default; adapts to all 5 themes).",
+  left: 40px,
+  top: 40px,
+  width: 1200px,
+  layout: {stack: {direction: .column, item-gap: spacing.gap.xxl}},
+  fill: colors.surface.bg,
+  corner-radius: radius.radius.overlay,
+  padding: 40px,
+  children: [hero, foundationsRow, controlsSection, blocksSection],
+
+  hero = frame {
+    width: 100%,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    fill: colors.surface.panel,
+    border: colors.border.line,
+    corner-radius: radius.radius.overlay,
+    padding: 24px,
+    children: [brandLeft, themePill],
+
+    brandLeft = frame {
+      layout: {stack: {align-items: .center, item-gap: spacing.gap.lg}},
+      children: [logo, titles],
+
+      logo = asset {
+        width: 40px,
+        height: 40px,
+        contents: brandLogo
+      }
+
+      titles = frame {
+        layout: {stack: {direction: .column, item-gap: spacing.gap.xxs}},
+        children: [mainTitle, subtitle],
+
+        mainTitle = text : typography.heading {
+          contents: "AgentsInTheCloud Design System"
+        }
+
+        subtitle = text : typography.body {
+          contents: "Idiomatic Elyx source derived from packages/design-system and apps/web · 5 themes"
+        }
+      }
+    }
+
+    themePill = frame : tog.buttonToggle {}
+  }
+
+  foundationsRow = frame {
+    width: 100%,
+    layout: {stack: {item-gap: spacing.gap.xl}},
+    children: [colorCard, typographyCard],
+
+    colorCard = frame {
+      width: 680px,
+      layout: {stack: {direction: .column, item-gap: spacing.gap.lg}},
+      fill: colors.surface.panel,
+      border: colors.border.line,
+      corner-radius: radius.radius.overlay,
+      padding: 24px,
+      children: [cardTitle, swatchRow1, swatchRow2],
+
+      cardTitle = text : typography.title {
+        contents: "Semantic & Surface Tokens"
+      }
+
+      swatchRow1 = frame {
+        width: 100%,
+        layout: {stack: {item-gap: spacing.gap.md}},
+        children: [swBg, swPanel, swElev, swLine, swText],
+
+        swBg = frame {
+          width: 118px,
+          layout: {stack: {direction: .column, item-gap: spacing.gap.xs}},
+          children: [chip, name],
+
+          chip = shape {
+            width: 100%,
+            height: 44px,
+            fill: colors.surface.bg,
+            border: colors.border.lineStrong,
+            type: .rect,
+            corner-radius: radius.radius.control
+          }
+
+          name = text : typography.code {
+            contents: "surface.bg",
+            fill[0].color: colors.ink.default
+          }
+        }
+
+        swPanel = frame {
+          width: 118px,
+          layout: {stack: {direction: .column, item-gap: spacing.gap.xs}},
+          children: [chip, name],
+
+          chip = shape {
+            width: 100%,
+            height: 44px,
+            fill: colors.surface.panel,
+            border: colors.border.lineStrong,
+            type: .rect,
+            corner-radius: radius.radius.control
+          }
+
+          name = text : typography.code {
+            contents: "surface.panel",
+            fill[0].color: colors.ink.default
+          }
+        }
+
+        swElev = frame {
+          width: 118px,
+          layout: {stack: {direction: .column, item-gap: spacing.gap.xs}},
+          children: [chip, name],
+
+          chip = shape {
+            width: 100%,
+            height: 44px,
+            fill: colors.surface.elev,
+            border: colors.border.lineStrong,
+            type: .rect,
+            corner-radius: radius.radius.control
+          }
+
+          name = text : typography.code {
+            contents: "surface.elev",
+            fill[0].color: colors.ink.default
+          }
+        }
+
+        swLine = frame {
+          width: 118px,
+          layout: {stack: {direction: .column, item-gap: spacing.gap.xs}},
+          children: [chip, name],
+
+          chip = shape {
+            width: 100%,
+            height: 44px,
+            fill: colors.border.lineStrong,
+            type: .rect,
+            corner-radius: radius.radius.control
+          }
+
+          name = text : typography.code {
+            contents: "border.strong",
+            fill[0].color: colors.ink.default
+          }
+        }
+
+        swText = frame {
+          width: 118px,
+          layout: {stack: {direction: .column, item-gap: spacing.gap.xs}},
+          children: [chip, name],
+
+          chip = shape {
+            width: 100%,
+            height: 44px,
+            fill: colors.ink.bright,
+            type: .rect,
+            corner-radius: radius.radius.control
+          }
+
+          name = text : typography.code {
+            contents: "ink.bright",
+            fill[0].color: colors.ink.default
+          }
+        }
+      }
+
+      swatchRow2 = frame {
+        width: 100%,
+        layout: {stack: {item-gap: spacing.gap.md}},
+        children: [swAccent, swSuccess, swWarning, swDanger, swDeco],
+
+        swAccent = frame {
+          width: 118px,
+          layout: {stack: {direction: .column, item-gap: spacing.gap.xs}},
+          children: [chip, name],
+
+          chip = shape {
+            width: 100%,
+            height: 44px,
+            fill: colors.semantic.accent,
+            type: .rect,
+            corner-radius: radius.radius.control
+          }
+
+          name = text : typography.code {
+            contents: "accent",
+            fill[0].color: colors.ink.default
+          }
+        }
+
+        swSuccess = frame {
+          width: 118px,
+          layout: {stack: {direction: .column, item-gap: spacing.gap.xs}},
+          children: [chip, name],
+
+          chip = shape {
+            width: 100%,
+            height: 44px,
+            fill: colors.semantic.success,
+            type: .rect,
+            corner-radius: radius.radius.control
+          }
+
+          name = text : typography.code {
+            contents: "success",
+            fill[0].color: colors.ink.default
+          }
+        }
+
+        swWarning = frame {
+          width: 118px,
+          layout: {stack: {direction: .column, item-gap: spacing.gap.xs}},
+          children: [chip, name],
+
+          chip = shape {
+            width: 100%,
+            height: 44px,
+            fill: colors.semantic.warning,
+            type: .rect,
+            corner-radius: radius.radius.control
+          }
+
+          name = text : typography.code {
+            contents: "warning",
+            fill[0].color: colors.ink.default
+          }
+        }
+
+        swDanger = frame {
+          width: 118px,
+          layout: {stack: {direction: .column, item-gap: spacing.gap.xs}},
+          children: [chip, name],
+
+          chip = shape {
+            width: 100%,
+            height: 44px,
+            fill: colors.semantic.danger,
+            type: .rect,
+            corner-radius: radius.radius.control
+          }
+
+          name = text : typography.code {
+            contents: "danger",
+            fill[0].color: colors.ink.default
+          }
+        }
+
+        swDeco = frame {
+          width: 118px,
+          layout: {stack: {direction: .column, item-gap: spacing.gap.xs}},
+          children: [chip, name],
+
+          chip = shape {
+            width: 100%,
+            height: 44px,
+            fill: colors.semantic.decorative,
+            type: .rect,
+            corner-radius: radius.radius.control
+          }
+
+          name = text : typography.code {
+            contents: "decorative",
+            fill[0].color: colors.ink.default
+          }
+        }
+      }
+    }
+
+    typographyCard = frame {
+      width: 424px,
+      layout: {stack: {direction: .column, item-gap: spacing.gap.md}},
+      fill: colors.surface.panel,
+      border: colors.border.line,
+      corner-radius: radius.radius.overlay,
+      padding: 24px,
+      children: [
+        cardTitle,
+        sampleHeading,
+        sampleTitle,
+        sampleBody,
+        sampleMuted,
+        sampleCode
+      ],
+
+      cardTitle = text : typography.title {
+        contents: "Typography Scale"
+      }
+
+      sampleHeading = text : typography.heading {
+        contents: "Heading · Inter Bold 20px"
+      }
+
+      sampleTitle = text : typography.title {
+        contents: "Title · Inter Bold 16px"
+      }
+
+      sampleBody = text : typography.body {
+        contents: "Body · Inter Regular 14px / 1.5"
+      }
+
+      sampleMuted = text : typography.muted {
+        contents: "Muted · Secondary metadata 14px"
+      }
+
+      sampleCode = text : typography.code {
+        contents: "Code · JetBrains Mono 12px"
+      }
+    }
+  }
+
+  controlsSection = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.gap.lg}},
+    fill: colors.surface.panel,
+    border: colors.border.line,
+    corner-radius: radius.radius.overlay,
+    padding: 24px,
+    children: [sectionTitle, buttonsRow, inputsAndRows, statusAndBanner],
+
+    sectionTitle = text : typography.title {
+      contents: "Controls & Variants"
+    }
+
+    buttonsRow = frame {
+      width: 100%,
+      layout: {stack: {align-items: .center, item-gap: spacing.gap.md}},
+      children: [
+        bDefault,
+        bPrimary,
+        bDanger,
+        bPressed,
+        bDisabled,
+        bIcon,
+        bIconPrimary,
+        bPopular
+      ],
+
+      bDefault = frame : btn.button {}
+
+      bPrimary = frame : btn.primary {}
+
+      bDanger = frame : btn.danger {}
+
+      bPressed = frame : btn.pressed {}
+
+      bDisabled = frame : btn.disabled {}
+
+      bIcon = frame : btn.iconOnly {}
+
+      bIconPrimary = frame : btn.iconOnlyPrimary {}
+
+      bPopular = frame : btn.popular {}
+    }
+
+    inputsAndRows = frame {
+      width: 100%,
+      layout: {stack: {item-gap: spacing.gap.xl}},
+      children: [fieldsCol, rowsCol],
+
+      fieldsCol = frame {
+        width: 340px,
+        layout: {stack: {direction: .column, item-gap: spacing.gap.md}},
+        children: [fDefault, fFocused, fInvalid],
+
+        fDefault = frame : entry.placeholder {
+          width: 100%
+        }
+
+        fFocused = frame : entry.focused {
+          width: 100%
+        }
+
+        fInvalid = frame : entry.invalid {
+          width: 100%
+        }
+      }
+
+      rowsCol = frame {
+        width: 340px,
+        layout: {stack: {direction: .column, item-gap: spacing.gap.xs}},
+        children: [rDefault, rSelected, rMuted, rDanger],
+
+        rDefault = frame : row.contentRow {
+          width: 100%
+        }
+
+        rSelected = frame : row.selected {
+          width: 100%
+        }
+
+        rMuted = frame : row.muted {
+          width: 100%
+        }
+
+        rDanger = frame : row.danger {
+          width: 100%
+        }
+      }
+    }
+
+    statusAndBanner = frame {
+      width: 100%,
+      layout: {stack: {item-gap: spacing.gap.xl}},
+      children: [statusCol, bannerSample],
+
+      statusCol = frame {
+        width: 340px,
+        layout: {stack: {direction: .column, item-gap: spacing.gap.md}},
+        children: [sChecked, sBusy, sWarn, sFail],
+
+        sChecked = frame : status.checked {}
+
+        sBusy = frame : status.busy {}
+
+        sWarn = frame : status.warning {}
+
+        sFail = frame : status.failed {}
+      }
+
+      bannerSample = frame : banner.warningBanner {
+        width: 520px
+      }
+    }
+  }
+
+  blocksSection = frame {
+    width: 100%,
+    layout: {stack: {item-gap: spacing.gap.xl}},
+    children: [panelSample, rightStack],
+
+    panelSample = frame : pnl.panel {
+      width: 440px
+    }
+
+    rightStack = frame {
+      width: 660px,
+      layout: {stack: {direction: .column, item-gap: spacing.gap.xl}},
+      children: [tabsSample, disclosureSample, composerSample],
+
+      tabsSample = frame : tabs.workTabStrip {}
+
+      disclosureSample = frame : disc.disclosure {
+        width: 100%
+      }
+
+      composerSample = frame : comp.composer {
+        width: 100%
+      }
+    }
+  }
+}
+
+@with-context(appearance="dark")
+darkModePreview = frame : designSystemOverview {
+  doc: "Same overview component rendered in Tokyo Night dark context.",
+  left: 1560px,
+  top: 40px
+}

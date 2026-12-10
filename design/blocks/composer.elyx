@@ -1,0 +1,116 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/spacing.elyx" as spacing
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as btn
+import "design/icons/paperclip.svg" as paperclipIcon
+import "design/icons/next.svg" as sendIcon
+
+// Pinned agent composer surface with prompt textarea, model selector, context meter, and send action.
+// Source: packages/prompt/src/client/style.css#.composer-surface
+file {}
+
+export composer = frame {
+  meta: {code: "packages/prompt/src/client/style.css#.composer-surface"},
+  left: 40px,
+  top: 40px,
+  width: 468px,
+  layout: {stack: {direction: .column}},
+  fill: colors.surface.panel,
+  border: {color: colors.border.lineStrong, width: 1.5px},
+  shadow: {
+    drop-shadow: {
+      color: colors.surface.shadow,
+      offset: point(0px, 10px),
+      blur-radius: 28px,
+      spread: 0px
+    }
+  },
+  corner-radius: radius.radius.overlay,
+  overflow: .clip,
+  children: [inputArea, footer],
+
+  inputArea = frame {
+    width: 100%,
+    min-height: 54px,
+    layout: {stack: {direction: .column}},
+    padding: [spacing.padding.lg, spacing.padding.xl, spacing.padding.md],
+    children: promptText,
+
+    promptText = text : typography.body {
+      width: 100%,
+      contents: "Ask the agent to inspect, edit, or test anything...",
+      fill[0].color: colors.ink.muted
+    }
+  }
+
+  footer = frame {
+    width: 100%,
+    height: 36px,
+    layout: {
+      stack: {
+        justify-content: .space-between,
+        align-items: .center,
+        item-gap: spacing.gap.md
+      }
+    },
+    padding: [spacing.padding.xs, spacing.padding.md],
+    children: [leftControls, rightControls],
+
+    leftControls = frame {
+      layout: {stack: {align-items: .center, item-gap: spacing.gap.sm}},
+      children: [attachButton, modelButton, ctxStat],
+
+      attachButton = frame : btn.iconOnly {
+        glyph {
+          contents: paperclipIcon
+        }
+      }
+
+      modelButton = frame : btn.button {
+        label {
+          contents: "Gemini 4 Neon"
+        }
+      }
+
+      ctxStat = frame {
+        layout: {stack: {align-items: .center, item-gap: spacing.gap.xs}},
+        children: [meterTrack, pctLabel],
+
+        meterTrack = frame {
+          width: 46px,
+          height: 4px,
+          fill: colors.border.line,
+          corner-radius: radius.radius.indicator,
+          overflow: .clip,
+          children: meterFill,
+
+          meterFill = shape {
+            left: 0px,
+            top: 0px,
+            width: 18px,
+            height: 4px,
+            fill: colors.ink.muted,
+            type: .rect
+          }
+        }
+
+        pctLabel = text : typography.code {
+          contents: "38%",
+          fill[0].color: colors.ink.muted
+        }
+      }
+    }
+
+    rightControls = frame {
+      layout: {stack: {align-items: .center, item-gap: spacing.gap.sm}},
+      children: sendButton,
+
+      sendButton = frame : btn.iconOnlyPrimary {
+        glyph {
+          contents: sendIcon
+        }
+      }
+    }
+  }
+}

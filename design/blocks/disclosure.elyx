@@ -1,0 +1,66 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/spacing.elyx" as spacing
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+import "design/icons/disclosure.svg" as chevronIcon
+
+// Inline open/close disclosure with compact summary and left-guttered body.
+// Source: packages/design-system/src/disclosure/disclosure.css
+file {}
+
+export disclosure = frame {
+  meta: {
+    code: "packages/design-system/src/disclosure/disclosure-html.ts#disclosureHtml"
+  },
+  left: 40px,
+  top: 40px,
+  width: 440px,
+  layout: {stack: {direction: .column, item-gap: spacing.gap.xs}},
+  children: [summary, bodyContainer],
+
+  summary = frame {
+    width: .auto,
+    min-height: spacing.control.contentRowHeight,
+    layout: {stack: {align-items: .center, item-gap: spacing.gap.sm}},
+    corner-radius: radius.radius.round,
+    padding: [spacing.padding.xs, spacing.padding.md],
+    children: [chevron, summaryLabel, metadata],
+
+    chevron = asset {
+      width: spacing.control.iconSmall,
+      height: spacing.control.iconSmall,
+      fill: colors.ink.muted,
+      contents: chevronIcon
+    }
+
+    summaryLabel = text : typography.body {
+      contents: "Read packages/design-system/src/design-system.css"
+    }
+
+    metadata = text : typography.code {
+      contents: "365 lines",
+      fill[0].color: colors.ink.muted
+    }
+  }
+
+  bodyContainer = frame {
+    width: 100%,
+    layout: {stack: {}},
+    padding-left: spacing.padding.lg,
+    children: gutterBody,
+
+    gutterBody = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: spacing.gap.xs}},
+      border: {color: colors.border.lineStrong, sides: .left},
+      padding: [spacing.padding.xs, spacing.padding.xl],
+      children: bodyText,
+
+      bodyText = text : typography.code {
+        width: 100%,
+        contents: "Loaded 5 themes (Daylight, Cappuccino, Tokyo Night, Midnight, Nord) and 32 component stylesheets.",
+        fill[0].color: colors.ink.muted
+      }
+    }
+  }
+}

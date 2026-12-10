@@ -1,0 +1,115 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/spacing.elyx" as spacing
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+import "design/icons/workspace.svg" as workspaceIcon
+import "design/icons/trash.svg" as trashIcon
+
+// Single-line compact pill rows and multiline soft-rectangle rows.
+// Source: packages/design-system/src/content-row/content-row.css
+file {}
+
+@variants(selected, muted, danger, multiline)
+export contentRow = frame {
+  meta: {
+    code: "packages/design-system/src/content-row/content-row-html.ts#contentRowHtml"
+  },
+  left: 40px,
+  top: 40px,
+  width: 240px,
+  min-height: spacing.control.contentRowHeight,
+  layout: {stack: {align-items: .center, item-gap: spacing.gap.sm}},
+  corner-radius: radius.radius.round,
+  padding: [spacing.padding.xs, spacing.padding.md],
+  children: [leadingIcon, label],
+
+  leadingIcon = asset {
+    width: spacing.control.iconMedium,
+    height: spacing.control.iconMedium,
+    fill: colors.ink.default,
+    contents: workspaceIcon
+  }
+
+  label = text : typography.body {
+    contents: "agents-in-the-cloud"
+  }
+}
+
+export selected = frame : contentRow {
+  left: 40px,
+  top: 110px,
+  fill[0].color: colors.semantic.accentSoft,
+
+  label {
+    fill[0].color: colors.ink.bright,
+    contents: "elyx-design-system"
+  }
+
+  leadingIcon {
+    fill[0].color: colors.ink.bright
+  }
+}
+
+export muted = frame : contentRow {
+  left: 40px,
+  top: 180px,
+
+  label {
+    fill[0].color: colors.ink.muted,
+    contents: "Parked workspaces (3)"
+  }
+
+  leadingIcon {
+    fill[0].color: colors.ink.muted
+  }
+}
+
+export danger = frame : contentRow {
+  left: 40px,
+  top: 250px,
+
+  label {
+    fill[0].color: colors.semantic.danger,
+    contents: "Delete workspace"
+  }
+
+  leadingIcon {
+    fill[0].color: colors.semantic.danger,
+    contents: trashIcon
+  }
+}
+
+export multiline = frame : contentRow {
+  left: 340px,
+  top: 40px,
+  width: 300px,
+  corner-radius: radius.radius.surface,
+  padding-top: spacing.padding.lg,
+  padding-left: spacing.padding.lg,
+  padding-bottom: spacing.padding.lg,
+  padding-right: spacing.padding.lg,
+  border[0].color: colors.border.line,
+  fill[0].color: colors.surface.panel,
+  layout.stack.align-items: .start,
+  layout.stack.item-gap: spacing.gap.md,
+  overrides: [
+    insert(textStack, after = contentRow.leadingIcon),
+    remove(contentRow.label)
+  ],
+
+  textStack = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.gap.xxs}},
+    children: [title, description],
+
+    title = text : typography.bodySemibold {
+      width: 100%,
+      contents: "Production template"
+    }
+
+    description = text : typography.body {
+      width: 100%,
+      contents: "Ubuntu container with Bun, git, and preconfigured agent providers."
+    }
+  }
+}

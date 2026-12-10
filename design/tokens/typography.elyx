@@ -1,0 +1,86 @@
+use "packages/design-system/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2"
+
+import "./colors.elyx" as colors
+
+// Typography scale tokens and reusable text style components.
+// Source: packages/design-system/src/design-system.css
+file {}
+
+export fontSize = tokens {
+  code: 12,
+  body: 14,
+  title: 16,
+  heading: 20
+}
+
+export lineHeight = tokens {
+  none: 1,
+  tight: 1.2,
+  standard: 1.5,
+  copy: 1.7
+}
+
+export body = text {
+  meta: {code: "packages/design-system/src/design-system.css"},
+  left: 0px,
+  top: 0px,
+  fill: colors.ink.default,
+  contents: "Body text — AgentsInTheCloud default copy",
+  font-size: fontSize.body,
+  font-style: "Regular",
+  line-height: lineHeight.standard
+}
+
+export bodyBright = text : body {
+  left: 0px,
+  top: 36px,
+  contents: "Emphasized body text",
+  fill[0].color: colors.ink.bright
+}
+
+export bodySemibold = text : body {
+  left: 0px,
+  top: 72px,
+  contents: "Semibold label",
+  font-style: "SemiBold",
+  fill[0].color: colors.ink.bright
+}
+
+export muted = text : body {
+  left: 0px,
+  top: 108px,
+  contents: "Muted secondary copy",
+  fill[0].color: colors.ink.muted
+}
+
+export title = text : body {
+  meta: {code: "packages/design-system/src/design-system.css#.title"},
+  left: 0px,
+  top: 144px,
+  contents: "Visual Title",
+  font-size: fontSize.title,
+  font-style: "Bold",
+  line-height: lineHeight.tight,
+  letter-spacing: -3%,
+  fill[0].color: colors.ink.bright
+}
+
+export heading = text : body {
+  left: 0px,
+  top: 184px,
+  contents: "Section Heading",
+  font-size: fontSize.heading,
+  font-style: "Bold",
+  line-height: lineHeight.tight,
+  letter-spacing: -2%,
+  fill[0].color: colors.ink.bright
+}
+
+export code = text : body {
+  left: 0px,
+  top: 228px,
+  contents: "const workspace = await createWorkspace()",
+  font-size: fontSize.code,
+  font-family: "JetBrains Mono",
+  fill[0].color: colors.ink.bright
+}

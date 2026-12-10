@@ -1,0 +1,241 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as btn
+import "design/blocks/modelSelector.elyx" as modelSel
+import "design/icons/brand-openai.svg" as openaiIcon
+import "design/icons/workspace.svg" as workspaceIcon
+import "design/icons/close.svg" as closeIcon
+import "design/icons/paperclip.svg" as paperclipIcon
+import "design/icons/mic.svg" as micIcon
+import "design/icons/arrow-up.svg" as arrowUpIcon
+import "packages/design-system/src/icons/builtin-agent.png" as builtinAvatar
+
+// Exact 1:1 mirror of the live production Launch Composer dialog (GET /workspaces/new)
+// and its open Model Selector popover state.
+// Source: apps/web/src/server/launch-composer.ts
+file {}
+
+export launchComposerDialog = frame {
+  doc: "1:1 mirror of the live Launch Composer dialog (760x369) from GET /workspaces/new.",
+  meta: {code: "apps/web/src/server/launch-composer.ts"},
+  left: 40px,
+  top: 40px,
+  width: 760px,
+  height: 369px,
+  layout: {stack: {direction: .column}},
+  fill: colors.surface.panel,
+  border: colors.border.lineStrong,
+  corner-radius: radius.radius.overlay,
+  overflow: .clip,
+  children: [header, body, footer],
+
+  header = frame {
+    width: 100%,
+    height: 45px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    border: {color: colors.border.line, sides: .bottom},
+    padding: [0px, 8px],
+    children: [titleRow, closeButton],
+
+    titleRow = frame {
+      layout: {stack: {align-items: .center, item-gap: 8px}},
+      children: [wsGlyph, prefixText, sourcePill, suffixText],
+
+      wsGlyph = asset {
+        width: 16px,
+        height: 16px,
+        fill: colors.ink.default,
+        contents: workspaceIcon
+      }
+
+      prefixText = text : typography.body {
+        contents: "Create workspace from"
+      }
+
+      sourcePill = frame {
+        height: 26px,
+        layout: {stack: {align-items: .center, item-gap: 6px}},
+        fill: colors.surface.panel,
+        border: colors.border.button,
+        corner-radius: radius.radius.round,
+        padding: [0px, 12px],
+        children: [emptySwatch, pillLabel],
+
+        emptySwatch = shape {
+          width: 13px,
+          height: 13px,
+          border: {color: colors.ink.muted, width: 1.5px},
+          type: .rect,
+          corner-radius: radius.radius.indicator
+        }
+
+        pillLabel = text : typography.body {
+          contents: "Empty workspace"
+        }
+      }
+
+      suffixText = text : typography.body {
+        contents: ", and then..."
+      }
+    }
+
+    closeButton = frame : btn.iconOnly {
+      glyph {
+        contents: closeIcon
+      }
+    }
+  }
+
+  body = frame {
+    width: 100%,
+    height: 280px,
+    fill: colors.surface.panel,
+    children: [promptPlaceholder, actionRail],
+
+    promptPlaceholder = text : typography.body {
+      left: 16px,
+      top: 16px,
+      contents: "Describe what you want the agent to do... (optional)",
+      fill[0].color: colors.ink.muted
+    }
+
+    actionRail = frame {
+      left: 710px,
+      top: 146px,
+      layout: {stack: {direction: .column, item-gap: 6px}},
+      children: [attachBtn, micBtn, sendBtn],
+
+      attachBtn = frame {
+        width: 38px,
+        height: 38px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.surface.panel,
+        border: colors.border.button,
+        corner-radius: radius.radius.round,
+        children: glyph,
+
+        glyph = asset {
+          width: 18px,
+          height: 18px,
+          fill: colors.ink.default,
+          contents: paperclipIcon
+        }
+      }
+
+      micBtn = frame {
+        width: 38px,
+        height: 38px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.surface.panel,
+        border: colors.border.button,
+        corner-radius: radius.radius.round,
+        children: glyph,
+
+        glyph = asset {
+          width: 18px,
+          height: 18px,
+          fill: colors.ink.default,
+          contents: micIcon
+        }
+      }
+
+      sendBtn = frame {
+        width: 38px,
+        height: 38px,
+        layout: {stack: {justify-content: .center, align-items: .center}},
+        fill: colors.semantic.buttonPrimaryBg,
+        border: colors.border.buttonPrimary,
+        corner-radius: radius.radius.round,
+        children: glyph,
+
+        glyph = asset {
+          width: 18px,
+          height: 18px,
+          fill: colors.ink.bright,
+          contents: arrowUpIcon
+        }
+      }
+    }
+  }
+
+  footer = frame {
+    width: 100%,
+    height: 44px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    border: {color: colors.border.line, sides: .top},
+    padding: [0px, 12px],
+    children: [agentBtn, modelControls],
+
+    agentBtn = frame {
+      height: 26px,
+      layout: {stack: {align-items: .center, item-gap: 6px}},
+      fill: colors.surface.panel,
+      border: colors.border.button,
+      corner-radius: radius.radius.round,
+      padding: [0px, 12px],
+      children: [agentImg, agentLabel],
+
+      agentImg = asset {
+        width: 16px,
+        height: 18px,
+        contents: builtinAvatar
+      }
+
+      agentLabel = text : typography.body {
+        contents: "Builtin"
+      }
+    }
+
+    modelControls = frame {
+      layout: {stack: {align-items: .center, item-gap: 6px}},
+      children: [modelBtn, thinkingBtn],
+
+      modelBtn = frame {
+        height: 26px,
+        layout: {stack: {align-items: .center, item-gap: 6px}},
+        fill: colors.surface.panel,
+        border: colors.border.button,
+        corner-radius: radius.radius.round,
+        padding: [0px, 12px],
+        children: [providerMark, modelName],
+
+        providerMark = asset {
+          width: 14px,
+          height: 14px,
+          fill: colors.ink.default,
+          contents: openaiIcon
+        }
+
+        modelName = text : typography.body {
+          contents: "GPT-6.2 Sol"
+        }
+      }
+
+      thinkingBtn = frame : btn.button {
+        label {
+          contents: "medium"
+        }
+      }
+    }
+  }
+}
+
+export launchComposerWithModelSelector = frame {
+  doc: "Launch Composer with the Model Selector floating-surface popover open above GPT-6.2 Sol.",
+  left: 40px,
+  top: 480px,
+  width: 760px,
+  height: 369px,
+  children: [dialogBase, openModelMenu],
+
+  dialogBase = frame : launchComposerDialog {
+    left: 0px,
+    top: 0px
+  }
+
+  openModelMenu = frame : modelSel.modelSelectorPopup {
+    left: 530px,
+    top: 87px
+  }
+}

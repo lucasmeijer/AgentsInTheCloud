@@ -1,0 +1,458 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/spacing.elyx" as spacing
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as btn
+import "design/icons/plus.svg" as plusIcon
+import "design/controls/toggle.elyx" as tog
+import "design/blocks/workspaceSidebar.elyx" as sidebar
+import "design/icons/panel.svg" as panelIcon
+import "design/blocks/tabStrip.elyx" as tabs
+import "design/blocks/transcript.elyx" as transcript
+import "design/blocks/composer.elyx" as comp
+import "design/icons/park.svg" as parkIcon
+import "design/icons/more.svg" as moreIcon
+import "design/icons/refresh.svg" as refreshIcon
+import "packages/design-system/src/icons/builtin-agent.png" as agentAvatar
+import "./emptyWorkspace.elyx" as emptyScreen
+import "./settingsDialog.elyx" as settingsScreen
+
+// Primary 3-pane desktop workspace shell: Workspaces sidebar, Agent transcript + composer, and Work pane.
+// Source: apps/web/public/style.css#.fixed-shell-app
+file {}
+
+export workspaceScreen = frame {
+  doc: "Active desktop workspace with sidebar, agent transcript, pinned composer, and Changes work pane.",
+  meta: {code: "apps/web/src/server/workspace-view-markup.ts"},
+  left: 40px,
+  top: 40px,
+  width: 1440px,
+  height: 900px,
+  layout: {stack: {item-gap: spacing.shell.gap}},
+  fill: colors.surface.bg,
+  overflow: .clip,
+  padding: spacing.shell.gap,
+  children: [leftSidebar, agentPane, workPane],
+
+  leftSidebar = frame : sidebar.workspaceSidebar {
+    height: 100%,
+
+    listArea {
+      newWorkspaceRow {
+        connections[0].target: emptyScreen.emptyWorkspaceScreen
+      }
+    }
+
+    header {
+      headerActions {
+        settingsButton {
+          connections[0].target: settingsScreen.settingsDialogScreen
+        }
+      }
+    }
+  }
+
+  agentPane = frame {
+    width: spacing.shell.agentPaneWidth,
+    height: 100%,
+    layout: {stack: {direction: .column}},
+    fill: colors.surface.panel,
+    border: colors.border.line,
+    corner-radius: radius.radius.overlay,
+    overflow: .clip,
+    children: [agentHeader, agentBody],
+
+    agentHeader = frame {
+      width: 100%,
+      min-height: spacing.control.panelHeaderHeight,
+      layout: {
+        stack: {
+          justify-content: .space-between,
+          align-items: .center,
+          item-gap: spacing.gap.md
+        }
+      },
+      border: {color: colors.border.line, sides: .bottom},
+      padding: [spacing.padding.xs, spacing.padding.md],
+      children: [agentTabs, agentActions],
+
+      agentTabs = frame {
+        layout: {stack: {align-items: .center, item-gap: spacing.gap.xs}},
+        children: [activeAgentTab, addAgentButton],
+
+        activeAgentTab = frame {
+          height: spacing.control.contentRowHeight,
+          layout: {stack: {align-items: .center, item-gap: spacing.gap.sm}},
+          fill: colors.semantic.accentSoft,
+          corner-radius: radius.radius.round,
+          padding: [spacing.padding.xs, spacing.padding.md],
+          children: [agentMark, agentTitle],
+
+          agentMark = asset {
+            width: 16px,
+            height: 18px,
+            contents: agentAvatar
+          }
+
+          agentTitle = text : typography.body {
+            contents: "Antigravity",
+            fill[0].color: colors.ink.bright
+          }
+        }
+
+        addAgentButton = frame : btn.iconOnly {
+          glyph {
+            contents: plusIcon
+          }
+        }
+      }
+
+      agentActions = frame {
+        layout: {stack: {align-items: .center, item-gap: spacing.gap.xs}},
+        children: [parkButton, moreButton],
+
+        parkButton = frame : btn.iconOnly {
+          glyph {
+            contents: parkIcon
+          }
+        }
+
+        moreButton = frame : btn.iconOnly {
+          glyph {
+            contents: moreIcon
+          }
+        }
+      }
+    }
+
+    agentBody = frame {
+      width: 100%,
+      height: 100%,
+      layout: {stack: {direction: .column, justify-content: .space-between}},
+      fill: colors.surface.bg,
+      padding: [spacing.padding.xl, spacing.padding.xl, spacing.padding.lg],
+      children: [transcriptFeed, pinnedComposer],
+
+      transcriptFeed = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: spacing.gap.lg}},
+        children: [userMsg, toolStep, assistantReply, snippetCard],
+
+        userMsg = frame : transcript.userMessage {
+          width: 100%
+        }
+
+        toolStep = frame : transcript.toolDisclosure {
+          width: 100%
+        }
+
+        assistantReply = frame : transcript.assistantMessage {
+          width: 100%
+        }
+
+        snippetCard = frame : transcript.codeBlock {
+          width: 100%
+        }
+      }
+
+      pinnedComposer = frame : comp.composer {
+        width: 100%
+      }
+    }
+  }
+
+  workPane = frame {
+    width: 613px,
+    height: 100%,
+    layout: {stack: {direction: .column}},
+    fill: colors.surface.panel,
+    border: colors.border.line,
+    corner-radius: radius.radius.overlay,
+    overflow: .clip,
+    children: [workHeader, workToolbar, diffSurface],
+
+    workHeader = frame {
+      width: 100%,
+      min-height: spacing.control.panelHeaderHeight,
+      layout: {
+        stack: {
+          justify-content: .space-between,
+          align-items: .center,
+          item-gap: spacing.gap.md
+        }
+      },
+      border: {color: colors.border.line, sides: .bottom},
+      padding: [spacing.padding.xs, spacing.padding.md],
+      children: [tabBar, workActions],
+
+      tabBar = frame : tabs.workTabStrip {}
+
+      workActions = frame {
+        layout: {stack: {align-items: .center, item-gap: spacing.gap.xs}},
+        children: [refreshButton, collapseWorkButton],
+
+        refreshButton = frame : btn.iconOnly {
+          glyph {
+            contents: refreshIcon
+          }
+        }
+
+        collapseWorkButton = frame : btn.iconOnly {
+          glyph {
+            contents: panelIcon
+          }
+        }
+      }
+    }
+
+    workToolbar = frame {
+      width: 100%,
+      min-height: spacing.control.toolbarHeight,
+      layout: {
+        stack: {
+          justify-content: .space-between,
+          align-items: .center,
+          item-gap: spacing.gap.md
+        }
+      },
+      fill: colors.surface.panel,
+      border: {color: colors.border.line, sides: .bottom},
+      padding: [spacing.padding.xs, spacing.padding.lg],
+      children: [diffSummary, diffModeToggle],
+
+      diffSummary = frame {
+        layout: {stack: {align-items: .center, item-gap: spacing.gap.md}},
+        children: [branchLabel, additionsLabel, deletionsLabel],
+
+        branchLabel = text : typography.code {
+          contents: "working tree · 18 files"
+        }
+
+        additionsLabel = text : typography.code {
+          contents: "+1,248",
+          fill[0].color: colors.semantic.success
+        }
+
+        deletionsLabel = text : typography.code {
+          contents: "-0",
+          fill[0].color: colors.semantic.danger
+        }
+      }
+
+      diffModeToggle = frame : tog.textToggle {}
+    }
+
+    diffSurface = frame {
+      width: 100%,
+      height: 100%,
+      layout: {stack: {direction: .column, item-gap: spacing.gap.lg}},
+      fill: colors.surface.bg,
+      padding: spacing.padding.xl,
+      children: [diffFileCard1, diffFileCard2],
+
+      diffFileCard1 = frame {
+        width: 100%,
+        layout: {stack: {direction: .column}},
+        fill: colors.surface.panel,
+        border: colors.border.line,
+        corner-radius: radius.radius.surface,
+        overflow: .clip,
+        children: [fileHeader, hunk1, hunk2, hunk3, hunk4, hunk5],
+
+        fileHeader = frame {
+          width: 100%,
+          layout: {
+            stack: {justify-content: .space-between, align-items: .center}
+          },
+          fill: colors.surface.regionHeader,
+          border: {color: colors.border.line, sides: .bottom},
+          padding: [spacing.padding.md, spacing.padding.lg],
+          children: [pathText, statText],
+
+          pathText = text : typography.code {
+            contents: "design/tokens/colors.elyx"
+          }
+
+          statText = text : typography.code {
+            contents: "+74",
+            fill[0].color: colors.semantic.success
+          }
+        }
+
+        hunk1 = frame {
+          width: 100%,
+          layout: {stack: {item-gap: spacing.gap.lg}},
+          fill: colors.semantic.successSoft,
+          padding: [spacing.padding.xs, spacing.padding.lg],
+          children: [ln, code],
+
+          ln = text : typography.code {
+            contents: " 1",
+            fill[0].color: colors.ink.muted
+          }
+
+          code = text : typography.code {
+            contents: "+ import \"./colors.dark.elyx\" as dark",
+            fill[0].color: colors.semantic.success
+          }
+        }
+
+        hunk2 = frame {
+          width: 100%,
+          layout: {stack: {item-gap: spacing.gap.lg}},
+          fill: colors.semantic.successSoft,
+          padding: [spacing.padding.xs, spacing.padding.lg],
+          children: [ln, code],
+
+          ln = text : typography.code {
+            contents: " 2",
+            fill[0].color: colors.ink.muted
+          }
+
+          code = text : typography.code {
+            contents: "+ @variants(dark.darkSurface)",
+            fill[0].color: colors.semantic.success
+          }
+        }
+
+        hunk3 = frame {
+          width: 100%,
+          layout: {stack: {item-gap: spacing.gap.lg}},
+          fill: colors.semantic.successSoft,
+          padding: [spacing.padding.xs, spacing.padding.lg],
+          children: [ln, code],
+
+          ln = text : typography.code {
+            contents: " 3",
+            fill[0].color: colors.ink.muted
+          }
+
+          code = text : typography.code {
+            contents: "+ export surface = tokens {",
+            fill[0].color: colors.semantic.success
+          }
+        }
+
+        hunk4 = frame {
+          width: 100%,
+          layout: {stack: {item-gap: spacing.gap.lg}},
+          fill: colors.semantic.successSoft,
+          padding: [spacing.padding.xs, spacing.padding.lg],
+          children: [ln, code],
+
+          ln = text : typography.code {
+            contents: " 4",
+            fill[0].color: colors.ink.muted
+          }
+
+          code = text : typography.code {
+            contents: "+   bg: #f3f5f9, panel: #ffffff, elev: #ffffff",
+            fill[0].color: colors.semantic.success
+          }
+        }
+
+        hunk5 = frame {
+          width: 100%,
+          layout: {stack: {item-gap: spacing.gap.lg}},
+          fill: colors.semantic.successSoft,
+          padding: [spacing.padding.xs, spacing.padding.lg],
+          children: [ln, code],
+
+          ln = text : typography.code {
+            contents: " 5",
+            fill[0].color: colors.ink.muted
+          }
+
+          code = text : typography.code {
+            contents: "+ }",
+            fill[0].color: colors.semantic.success
+          }
+        }
+      }
+
+      diffFileCard2 = frame {
+        width: 100%,
+        layout: {stack: {direction: .column}},
+        fill: colors.surface.panel,
+        border: colors.border.line,
+        corner-radius: radius.radius.surface,
+        overflow: .clip,
+        children: [fileHeader, row1, row2, row3],
+
+        fileHeader = frame {
+          width: 100%,
+          layout: {
+            stack: {justify-content: .space-between, align-items: .center}
+          },
+          fill: colors.surface.regionHeader,
+          border: {color: colors.border.line, sides: .bottom},
+          padding: [spacing.padding.md, spacing.padding.lg],
+          children: [pathText, statText],
+
+          pathText = text : typography.code {
+            contents: "design/controls/button.elyx"
+          }
+
+          statText = text : typography.code {
+            contents: "+138",
+            fill[0].color: colors.semantic.success
+          }
+        }
+
+        row1 = frame {
+          width: 100%,
+          layout: {stack: {item-gap: spacing.gap.lg}},
+          fill: colors.surface.source,
+          padding: [spacing.padding.xs, spacing.padding.lg],
+          children: [ln, code],
+
+          ln = text : typography.code {
+            contents: "12",
+            fill[0].color: colors.ink.muted
+          }
+
+          code = text : typography.code {
+            contents: "  @variants(primary, danger, pressed, disabled, iconOnly, popular)",
+            fill[0].color: colors.ink.default
+          }
+        }
+
+        row2 = frame {
+          width: 100%,
+          layout: {stack: {item-gap: spacing.gap.lg}},
+          fill: colors.semantic.successSoft,
+          padding: [spacing.padding.xs, spacing.padding.lg],
+          children: [ln, code],
+
+          ln = text : typography.code {
+            contents: "13",
+            fill[0].color: colors.ink.muted
+          }
+
+          code = text : typography.code {
+            contents: "+ export button = frame { height: spacing.control.buttonHeight }",
+            fill[0].color: colors.semantic.success
+          }
+        }
+
+        row3 = frame {
+          width: 100%,
+          layout: {stack: {item-gap: spacing.gap.lg}},
+          fill: colors.semantic.successSoft,
+          padding: [spacing.padding.xs, spacing.padding.lg],
+          children: [ln, code],
+
+          ln = text : typography.code {
+            contents: "14",
+            fill[0].color: colors.ink.muted
+          }
+
+          code = text : typography.code {
+            contents: "+ meta: { code: \"packages/design-system/src/button/button-html.ts\" }",
+            fill[0].color: colors.semantic.success
+          }
+        }
+      }
+    }
+  }
+}

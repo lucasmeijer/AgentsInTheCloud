@@ -1,0 +1,125 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/spacing.elyx" as spacing
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+import "design/blocks/disclosure.elyx" as disc
+
+// Agent transcript elements: user message bubble, plain assistant prose, code block, and tool disclosure.
+// Source: packages/agent/src/client/style.css
+file {}
+
+export userMessage = frame {
+  meta: {code: "packages/agent/src/client/style.css#.agent-user-bubble"},
+  left: 40px,
+  top: 40px,
+  width: 440px,
+  layout: {stack: {justify-content: .end}},
+  children: bubble,
+
+  bubble = frame {
+    max-width: 380px,
+    layout: {stack: {direction: .column}},
+    fill: colors.surface.elev,
+    border: colors.border.line,
+    corner-radius: radius.radius.surface,
+    padding: [spacing.padding.md, spacing.padding.lg],
+    children: messageText,
+
+    messageText = text : typography.body {
+      width: 100%,
+      contents: "Produce idiomatic Elyx design files from the production AgentsInTheCloud app and present them in the preview browser.",
+      fill[0].color: colors.ink.bright
+    }
+  }
+}
+
+export assistantMessage = frame {
+  meta: {code: "packages/agent/src/client/style.css#.agent-final"},
+  left: 40px,
+  top: 150px,
+  width: 440px,
+  layout: {stack: {direction: .column, item-gap: spacing.gap.md}},
+  children: prose,
+
+  prose = text : typography.body {
+    width: 100%,
+    contents: "I created a full Elyx project at the repository root with all five production color themes, shared design-system controls, reusable blocks, and full desktop screens."
+  }
+}
+
+export codeBlock = frame {
+  meta: {code: "packages/agent/src/client/style.css#.agent-code-block"},
+  left: 40px,
+  top: 260px,
+  width: 440px,
+  layout: {stack: {direction: .column}},
+  border: colors.border.line,
+  corner-radius: radius.radius.control,
+  overflow: .clip,
+  children: [codeHeader, codeBody],
+
+  codeHeader = frame {
+    width: 100%,
+    min-height: 30px,
+    layout: {stack: {align-items: .center}},
+    fill: colors.surface.panel,
+    border: {color: colors.border.line, sides: .bottom},
+    padding: [spacing.padding.xs, spacing.padding.lg],
+    children: fileName,
+
+    fileName = text : typography.code {
+      contents: "design/tokens/colors.elyx",
+      fill[0].color: colors.ink.muted
+    }
+  }
+
+  codeBody = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.gap.xxs}},
+    fill: colors.surface.code,
+    padding: spacing.padding.lg,
+    children: [line1, line2, line3],
+
+    line1 = text : typography.code {
+      width: 100%,
+      contents: "@variants(dark.darkSurface)",
+      fill[0].color: colors.syntax.keyword
+    }
+
+    line2 = text : typography.code {
+      width: 100%,
+      contents: "export surface = tokens {",
+      fill[0].color: colors.syntax.function
+    }
+
+    line3 = text : typography.code {
+      width: 100%,
+      contents: "  bg: #f3f5f9, panel: #ffffff, elev: #ffffff",
+      fill[0].color: colors.syntax.string
+    }
+  }
+}
+
+export toolDisclosure = frame : disc.disclosure {
+  left: 40px,
+  top: 430px,
+  width: 440px,
+
+  summary {
+    summaryLabel {
+      contents: "elyx diagnostics — 0 errors, 0 warnings"
+    }
+
+    metadata {
+      contents: "18 files"
+    }
+  }
+
+  bodyContainer {
+    gutterBody {
+      bodyText {
+        contents: "Validated tokens, controls, blocks, and screens across Daylight, Tokyo Night, Cappuccino, Midnight, and Nord."
+      }
+    }
+  }
+}

@@ -1,0 +1,185 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+import "design/icons/brand-anthropic.svg" as anthropicIcon
+import "design/icons/brand-openai.svg" as openaiIcon
+import "design/icons/code.svg" as genericProviderIcon
+
+// Floating Model Selector popover menu anchored above the composer model trigger.
+// Source: packages/design-system/src/floating-surface/floating-surface.css
+file {}
+
+export modelSelectorPopup = frame {
+  doc: "1:1 mirror of the live Model Selector floating-surface popover (155x240).",
+  meta: {
+    code: "packages/design-system/src/floating-surface/floating-surface.css"
+  },
+  left: 40px,
+  top: 40px,
+  width: 155px,
+  height: 240px,
+  layout: {stack: {direction: .column, item-gap: 2px}},
+  fill: colors.surface.elev,
+  border: colors.border.lineStrong,
+  shadow: {
+    drop-shadow: {
+      color: colors.surface.shadow,
+      offset: point(0px, 14px),
+      blur-radius: 36px,
+      spread: 0px
+    }
+  },
+  corner-radius: radius.radius.surface,
+  padding: 6px,
+  children: [manageRow, divider, m1, m2, m3, m4, m5, m6],
+
+  manageRow = frame {
+    width: 100%,
+    height: 29px,
+    layout: {stack: {align-items: .center}},
+    corner-radius: radius.radius.round,
+    padding: [0px, 8px],
+    children: lbl,
+
+    lbl = text : typography.body {
+      contents: "Manage models…"
+    }
+  }
+
+  divider = frame {
+    width: 100%,
+    height: 11px,
+    layout: {stack: {align-items: .center}},
+    padding: [0px, 4px],
+    children: rule,
+
+    rule = shape {
+      width: 100%,
+      height: 1px,
+      fill: colors.border.line,
+      type: .rect
+    }
+  }
+
+  m1 = frame {
+    width: 100%,
+    height: 29px,
+    layout: {stack: {align-items: .center, item-gap: 6px}},
+    corner-radius: radius.radius.round,
+    padding: [0px, 8px],
+    children: [glyph, lbl],
+
+    glyph = asset {
+      width: 14px,
+      height: 14px,
+      fill: colors.ink.default,
+      contents: anthropicIcon
+    }
+
+    lbl = text : typography.body {
+      contents: "Opus 5.5"
+    }
+  }
+
+  m2 = frame {
+    width: 100%,
+    height: 29px,
+    layout: {stack: {align-items: .center, item-gap: 6px}},
+    corner-radius: radius.radius.round,
+    padding: [0px, 8px],
+    children: [glyph, lbl],
+
+    glyph = asset {
+      width: 14px,
+      height: 14px,
+      fill: colors.ink.default,
+      contents: genericProviderIcon
+    }
+
+    lbl = text : typography.body {
+      contents: "OpenAI: GPT-4"
+    }
+  }
+
+  m3 = frame {
+    width: 100%,
+    height: 29px,
+    layout: {stack: {align-items: .center, item-gap: 6px}},
+    corner-radius: radius.radius.round,
+    padding: [0px, 8px],
+    children: [glyph, lbl],
+
+    glyph = asset {
+      width: 14px,
+      height: 14px,
+      fill: colors.ink.default,
+      contents: genericProviderIcon
+    }
+
+    lbl = text : typography.body {
+      contents: "Z.ai: GLM 5.3"
+    }
+  }
+
+  m4 = frame {
+    width: 100%,
+    height: 29px,
+    layout: {stack: {align-items: .center, item-gap: 6px}},
+    corner-radius: radius.radius.round,
+    padding: [0px, 8px],
+    children: [glyph, lbl],
+
+    glyph = asset {
+      width: 14px,
+      height: 14px,
+      fill: colors.ink.default,
+      contents: genericProviderIcon
+    }
+
+    lbl = text : typography.body {
+      contents: "Z.ai: GLM 5.4"
+    }
+  }
+
+  m5 = frame {
+    width: 100%,
+    height: 29px,
+    layout: {stack: {align-items: .center, item-gap: 6px}},
+    corner-radius: radius.radius.round,
+    padding: [0px, 8px],
+    children: [glyph, lbl],
+
+    glyph = asset {
+      width: 14px,
+      height: 14px,
+      fill: colors.ink.default,
+      contents: anthropicIcon
+    }
+
+    lbl = text : typography.body {
+      contents: "Fable 5.2"
+    }
+  }
+
+  m6 = frame {
+    width: 100%,
+    height: 29px,
+    layout: {stack: {align-items: .center, item-gap: 6px}},
+    fill: colors.semantic.accentSoft,
+    corner-radius: radius.radius.round,
+    padding: [0px, 8px],
+    children: [glyph, lbl],
+
+    glyph = asset {
+      width: 14px,
+      height: 14px,
+      fill: colors.ink.bright,
+      contents: openaiIcon
+    }
+
+    lbl = text : typography.body {
+      contents: "GPT-6.2 Sol",
+      fill[0].color: colors.ink.bright
+    }
+  }
+}

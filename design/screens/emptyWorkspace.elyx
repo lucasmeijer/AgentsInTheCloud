@@ -1,0 +1,169 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/spacing.elyx" as spacing
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as btn
+import "design/controls/status.elyx" as status
+import "design/icons/exclamation.svg" as exclamationIcon
+import "design/icons/cloud.svg" as cloudIcon
+import "design/icons/usage.svg" as usageIcon
+import "design/icons/panel.svg" as panelIcon
+import "design/icons/brand-wordmark.svg" as brandWordmark
+import "design/icons/welcome-arrow.svg" as welcomeArrow
+import "apps/web/public/brand/artwork.png" as brandArtwork
+import "./workspace.elyx" as wsScreen
+import "./settings.elyx" as settingsScreen
+
+// Exact 1:1 mirror of the live production home screen (GET / at 1440x900).
+// Source: apps/web/src/server/workspace-view-markup.ts and apps/web/public/style.css
+file {}
+
+export emptyWorkspaceScreen = frame {
+  doc: "1:1 mirror of production GET / (1440x900): empty Workspaces sidebar, highlighted New workspace pill, wordmark + artwork, and curved accent guide arrow.",
+  meta: {code: "apps/web/src/server/workspace-view-markup.ts"},
+  left: 40px,
+  top: 40px,
+  width: 1440px,
+  height: 900px,
+  fill: colors.surface.bg,
+  overflow: .clip,
+  children: [sidebarPane, welcomeBrand, guideArrow],
+
+  sidebarPane = frame {
+    left: 8px,
+    top: 8px,
+    width: spacing.shell.workspacePaneWidth,
+    height: 884px,
+    layout: {stack: {direction: .column}},
+    fill: colors.surface.panel,
+    border: colors.border.panelOutline,
+    corner-radius: radius.radius.overlay,
+    overflow: .clip,
+    children: [header, newWorkspaceWrap],
+
+    header = frame {
+      width: 100%,
+      height: spacing.control.panelHeaderHeight,
+      layout: {
+        stack: {
+          justify-content: .space-between,
+          align-items: .center,
+          item-gap: spacing.gap.md
+        }
+      },
+      border: {color: colors.border.line, sides: .bottom},
+      padding: [0px, spacing.padding.md],
+      children: [titleGroup, headerButtons],
+
+      titleGroup = frame {
+        layout: {stack: {align-items: .center, item-gap: spacing.gap.md}},
+        children: [cloudMark, heading],
+
+        cloudMark = asset {
+          width: 17px,
+          height: 17px,
+          fill: colors.ink.default,
+          contents: cloudIcon
+        }
+
+        heading = text : typography.body {
+          contents: "Workspaces"
+        }
+      }
+
+      headerButtons = frame {
+        layout: {stack: {align-items: .center, item-gap: spacing.gap.xxs}},
+        children: [alertBtn, usageBtn, settingsBtn, collapseBtn],
+
+        alertBtn = frame : btn.iconOnly {
+          glyph {
+            contents: exclamationIcon
+          }
+        }
+
+        usageBtn = frame : btn.iconOnly {
+          glyph {
+            contents: usageIcon
+          }
+        }
+
+        settingsBtn = frame : btn.iconOnly {
+          connections[0].target: settingsScreen.settingsScreen
+        }
+
+        collapseBtn = frame : btn.iconOnly {
+          glyph {
+            contents: panelIcon
+          }
+        }
+      }
+    }
+
+    newWorkspaceWrap = frame {
+      width: 100%,
+      layout: {stack: {direction: .column}},
+      padding: [spacing.padding.md, spacing.padding.md, 0px],
+      children: newWorkspaceRow,
+
+      newWorkspaceRow = frame {
+        width: 100%,
+        height: 29px,
+        layout: {stack: {align-items: .center, item-gap: spacing.gap.xs}},
+        fill: colors.semantic.firstWorkspaceBg,
+        border: colors.semantic.firstWorkspaceBorder,
+        corner-radius: radius.radius.round,
+        padding: [0px, spacing.padding.md, 0px, spacing.padding.xs],
+        connections: {target: wsScreen.workspaceScreen},
+        children: [badgeSlot, label],
+
+        badgeSlot = frame {
+          width: 22px,
+          height: 22px,
+          layout: {stack: {justify-content: .center, align-items: .center}},
+          children: plusBadge,
+
+          plusBadge = frame : status.addBadge {}
+        }
+
+        label = text : typography.body {
+          contents: "New workspace",
+          fill[0].color: colors.semantic.accent
+        }
+      }
+    }
+  }
+
+  welcomeBrand = frame {
+    left: 582px,
+    top: 303px,
+    width: 560px,
+    height: 294px,
+    children: [wordmark, artwork],
+
+    wordmark = asset {
+      left: 0px,
+      top: 0px,
+      width: 560px,
+      height: 294px,
+      fill: colors.ink.bright,
+      contents: brandWordmark
+    }
+
+    artwork = asset {
+      left: 0px,
+      top: 0px,
+      width: 560px,
+      height: 294px,
+      contents: brandArtwork
+    }
+  }
+
+  guideArrow = asset {
+    left: 0px,
+    top: 0px,
+    width: 1440px,
+    height: 900px,
+    fill: colors.semantic.accent,
+    contents: welcomeArrow
+  }
+}

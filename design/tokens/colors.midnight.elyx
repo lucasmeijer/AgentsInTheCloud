@@ -1,0 +1,70 @@
+import "./colors.dark.elyx" as dark
+
+// Midnight dark theme overrides — extracted 1:1 from live Chromium getComputedStyle.
+// Source: packages/design-system/src/design-system.css [data-theme="midnight"]
+@context(appearance="dark", theme="midnight")
+file {}
+
+export midnightSurface = tokens : dark.darkSurface {
+  bg: rgb(5.098%, 6.6667%, 9.0196%),
+  panel: rgb(7.0588%, 9.0196%, 11.76%),
+  elev: rgb(10.98%, 12.94%, 15.6863%),
+  regionHeader: rgb(4.75%, 6.21%, 8.4%, 88%),
+  source: rgb(4.5882%, 6%, 8.1176%, 80%),
+  output: rgb(4.22%, 5.52%, 7.47%, 70%),
+  code: rgb(3.8883%, 5.08%, 6.8794%, 59%),
+  backdrop: rgb(0%, 0%, 0%, 55%),
+  shadow: rgb(0%, 0%, 0%, 50%),
+  panelInnerGlow: rgb(100%, 100%, 100%, 11%),
+  panelRimReflection: rgb(51.098%, 53.7961%, 57.5059%, 28%),
+  buttonRimReflection: rgb(61.33%, 63.4667%, 66.4%, 31.59%)
+}
+
+export midnightBorder = tokens : dark.darkBorder {
+  line: rgb(13.33%, 16.47%, 20%),
+  lineStrong: rgb(21.1765%, 23.5294%, 27.45%),
+  panelOutline: rgb(20.0471%, 22.43%, 25.74%),
+  warningLine: rgb(37.49%, 31.7059%, 17.6667%),
+  dangerLine: rgb(42.7059%, 21.82%, 23.0196%),
+  button: rgb(17.5686%, 26.1961%, 36%),
+  buttonHover: rgb(54%, 74.84%, 98.35%),
+  buttonPrimary: rgb(22.65%, 37.8667%, 55.2%),
+  buttonDanger: rgb(33.47%, 20.14%, 22.07%),
+  toggleSelected: rgb(23.498%, 39.81%, 58.4%),
+  textEntryFocus: rgb(27.1765%, 42.2353%, 60.098%)
+}
+
+export midnightInk = tokens : dark.darkInk {
+  default: rgb(54.5098%, 58.0392%, 61.96%),
+  bright: rgb(90.1961%, 92.94%, 95.29%),
+  muted: rgb(43.1373%, 46.27%, 50.5882%),
+  faint: rgb(28.68%, 31.22%, 34.79%)
+}
+
+export midnightSemantic = tokens : dark.darkSemantic {
+  accent: rgb(34.5098%, 65.098%, 100%),
+  accentContrast: rgb(5.098%, 6.6667%, 9.0196%),
+  accentSoft: rgb(11.1765%, 17.43%, 25%),
+  firstWorkspaceBg: rgb(34.5098%, 65.098%, 100%, 26%),
+  firstWorkspaceBorder: rgb(34.5098%, 65.098%, 100%, 45%),
+  buttonPrimaryBg: rgb(8.98%, 12.9451%, 17.94%),
+  buttonDangerBg: rgb(12.47%, 10.38%, 12.7765%),
+  success: rgb(24.7059%, 72.549%, 31.37%),
+  successSoft: rgb(9.7059%, 18.549%, 14.7059%),
+  warning: rgb(82.35%, 60%, 13.33%),
+  warningSoft: rgb(18.35%, 16.6667%, 12%),
+  danger: rgb(97.25%, 31.76%, 28.6275%),
+  dangerSoft: rgb(20.5882%, 12.43%, 14.29%),
+  decorative: rgb(73.7255%, 54.9%, 100%)
+}
+
+export midnightSyntax = tokens : dark.darkSyntax {
+  keyword: rgb(100%, 48.2353%, 44.7059%),
+  string: rgb(64.7059%, 83.92%, 100%),
+  number: rgb(47.45%, 75.29%, 100%),
+  comment: rgb(54.5098%, 58.0392%, 61.96%),
+  function: rgb(82.35%, 65.88%, 100%),
+  variable: rgb(100%, 65.098%, 34.1176%),
+  type: rgb(49.41%, 90.5882%, 52.94%),
+  attribute: rgb(47.45%, 75.29%, 100%)
+}

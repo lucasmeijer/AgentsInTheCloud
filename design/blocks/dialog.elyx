@@ -1,0 +1,93 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/spacing.elyx" as spacing
+import "design/tokens/typography.elyx" as typography
+import "design/blocks/panel.elyx" as pnl
+import "design/controls/textEntry.elyx" as entry
+import "design/controls/toggle.elyx" as tog
+import "design/controls/warningBanner.elyx" as banner
+import "design/icons/close.svg" as closeIcon
+
+// Modal dialog surface composed from Panel with strong border and elevation shadow.
+// Source: packages/design-system/src/dialog/dialog.css
+file {}
+
+export settingsDialog = frame : pnl.panel {
+  meta: {code: "packages/design-system/src/dialog/dialog-html.ts#dialogHtml"},
+  left: 40px,
+  top: 40px,
+  width: spacing.shell.dialogWidth,
+  border[0].color: colors.border.lineStrong,
+  shadow[0].drop-shadow.blur-radius: 44px,
+  shadow[0].drop-shadow.color: colors.surface.shadow,
+  shadow[0].drop-shadow.offset: [0px, 14px],
+  shadow[0].drop-shadow.spread: 0px,
+
+  footer {
+    primaryAction {
+      label {
+        contents: "Save changes"
+      }
+    }
+
+    secondaryAction {
+      label {
+        contents: "Close"
+      }
+    }
+  }
+
+  body {
+    overrides: [
+      insert(themeSection, after = .nil),
+      insert(endpointSection, after = themeSection),
+      insert(updateBanner, after = endpointSection),
+      remove(pnl.panel.body.bodyCopy)
+    ]
+  }
+
+  header {
+    headerAction {
+      glyph {
+        contents: closeIcon
+      }
+    }
+
+    title {
+      contents: "Settings"
+    }
+  }
+
+  themeSection = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.gap.md}},
+    children: [themeLabel, themePicker],
+
+    themeLabel = text : typography.bodySemibold {
+      contents: "Appearance"
+    }
+
+    themePicker = frame : tog.buttonToggle {}
+  }
+
+  endpointSection = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: spacing.gap.md}},
+    children: [repoLabel, repoInput],
+
+    repoLabel = text : typography.bodySemibold {
+      contents: "Default workspace repository"
+    }
+
+    repoInput = frame : entry.textField {
+      width: 100%,
+
+      value {
+        contents: "git@github.com:org/agents-in-the-cloud.git"
+      }
+    }
+  }
+
+  updateBanner = frame : banner.warningBanner {
+    width: 100%
+  }
+}

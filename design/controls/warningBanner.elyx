@@ -1,0 +1,52 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/spacing.elyx" as spacing
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+import "design/controls/button.elyx" as btn
+import "design/icons/close.svg" as closeIcon
+
+// Persistent non-blocking warning banner with accessible dismiss button.
+// Source: packages/design-system/src/warning-banner/warning-banner.css
+file {}
+
+export warningBanner = frame {
+  meta: {
+    code: "packages/design-system/src/warning-banner/warning-banner-html.ts#warningBannerHtml"
+  },
+  left: 40px,
+  top: 40px,
+  width: 460px,
+  layout: {stack: {direction: .column, item-gap: spacing.gap.xs}},
+  fill: colors.semantic.warningSoft,
+  border: colors.semantic.warning,
+  corner-radius: radius.radius.banner,
+  padding: spacing.padding.lg,
+  children: [header, message],
+
+  header = frame {
+    width: 100%,
+    layout: {
+      stack: {
+        justify-content: .space-between,
+        align-items: .center,
+        item-gap: spacing.gap.lg
+      }
+    },
+    children: [title, dismissButton],
+
+    title = text : typography.bodySemibold {
+      contents: "Finish updating"
+    }
+
+    dismissButton = frame : btn.iconOnly {
+      glyph {
+        contents: closeIcon
+      }
+    }
+  }
+
+  message = text : typography.body {
+    width: 100%,
+    contents: "The installer on this machine is older than the app. Re-run the installer to update both."
+  }
+}

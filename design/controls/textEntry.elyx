@@ -1,0 +1,82 @@
+import "design/tokens/colors.elyx" as colors
+import "design/tokens/spacing.elyx" as spacing
+import "design/tokens/radius.elyx" as radius
+import "design/tokens/typography.elyx" as typography
+
+// Single-line text fields and multi-line textareas.
+// Source: packages/design-system/src/text-entry/text-entry.css
+file {}
+
+@variants(placeholder, focused, invalid, disabled)
+export textField = frame {
+  meta: {
+    code: "packages/design-system/src/text-entry/text-entry.css#.text-field"
+  },
+  left: 40px,
+  top: 40px,
+  width: 280px,
+  height: spacing.control.textFieldHeight,
+  layout: {stack: {align-items: .center}},
+  fill: colors.surface.panel,
+  border: colors.border.lineStrong,
+  corner-radius: radius.radius.control,
+  padding: [0px, spacing.padding.lg],
+  children: value,
+
+  value = text : typography.body {
+    contents: "https://github.com/org/repo",
+    fill[0].color: colors.ink.bright
+  }
+}
+
+export placeholder = frame : textField {
+  left: 40px,
+  top: 110px,
+
+  value {
+    fill[0].color: colors.ink.muted,
+    contents: "Filter repositories or paste a URL..."
+  }
+}
+
+export focused = frame : textField {
+  left: 40px,
+  top: 180px,
+  border[0].color: colors.border.textEntryFocus
+}
+
+export invalid = frame : textField {
+  left: 40px,
+  top: 250px,
+  border[0].color: colors.semantic.danger,
+
+  value {
+    contents: "not a valid ssh host"
+  }
+}
+
+export disabled = frame : textField {
+  left: 40px,
+  top: 320px,
+  opacity: 0.45
+}
+
+export textarea = frame {
+  meta: {code: "packages/design-system/src/text-entry/text-entry.css#.textarea"},
+  left: 380px,
+  top: 40px,
+  width: 340px,
+  min-height: 104px,
+  layout: {stack: {direction: .column}},
+  fill: colors.surface.panel,
+  border: colors.border.lineStrong,
+  corner-radius: radius.radius.control,
+  padding: [spacing.padding.md, spacing.padding.lg],
+  children: value,
+
+  value = text : typography.body {
+    width: 100%,
+    contents: "Produce idiomatic Elyx design files from the production AgentsInTheCloud web application and preview them.",
+    fill[0].color: colors.ink.bright
+  }
+}

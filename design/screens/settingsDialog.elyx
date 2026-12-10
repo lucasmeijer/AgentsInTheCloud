@@ -1,0 +1,59 @@
+import "design/tokens/colors.elyx" as colors
+import "design/blocks/dialog.elyx" as dlg
+import "./workspace.elyx" as ws
+
+// Settings modal dialog presented over the dimmed workspace shell.
+// Source: packages/design-system/src/dialog/dialog.css
+file {}
+
+export settingsDialogScreen = frame {
+  doc: "Modal Settings dialog over the workspace shell with theme toggle and warning banner.",
+  left: 40px,
+  top: 40px,
+  width: 1440px,
+  height: 900px,
+  fill: colors.surface.bg,
+  overflow: .clip,
+  children: [backgroundWorkspace, backdrop, modalHost],
+
+  backgroundWorkspace = frame : ws.workspaceScreen {
+    left: 0px,
+    top: 0px
+  }
+
+  backdrop = shape {
+    left: 0px,
+    top: 0px,
+    width: 1440px,
+    height: 900px,
+    fill: colors.surface.backdrop,
+    type: .rect
+  }
+
+  modalHost = frame {
+    left: 0px,
+    top: 0px,
+    width: 1440px,
+    height: 900px,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    children: settingsModal,
+
+    settingsModal = frame : dlg.settingsDialog {
+      footer {
+        primaryAction {
+          connections[0].target: ws.workspaceScreen
+        }
+
+        secondaryAction {
+          connections[0].target: ws.workspaceScreen
+        }
+      }
+
+      header {
+        headerAction {
+          connections[0].target: ws.workspaceScreen
+        }
+      }
+    }
+  }
+}
