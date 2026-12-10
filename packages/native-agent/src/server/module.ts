@@ -1,3 +1,4 @@
+import { registerAgentToolPresentations, type AgentToolPresentation } from "@agents-in-the-cloud/agent/server";
 import type { AgentsInTheCloudEventBus, JsonObject } from "@agents-in-the-cloud/core";
 import type { WorkspaceModule } from "@agents-in-the-cloud/shared";
 import type { createCliModelSettings } from "@agents-in-the-cloud/cli-agent/server";
@@ -14,6 +15,7 @@ export function createNativeAgentModule<Runtime extends NativeAgentRuntime>(opti
   requireSetup(): Promise<void>;
   settings: ReturnType<typeof createCliModelSettings>;
   openApiPaths: Record<string, JsonObject>;
+  toolPresentations?: ReadonlyMap<string, AgentToolPresentation>;
 }): WorkspaceModule {
   const { channelName } = options.rendering;
   let events: AgentsInTheCloudEventBus;
@@ -23,6 +25,7 @@ export function createNativeAgentModule<Runtime extends NativeAgentRuntime>(opti
     id: options.id,
     initialize(context) {
       events = context.events;
+      if (options.toolPresentations) registerAgentToolPresentations(options.toolPresentations);
       context.events.on("agents_in_the_cloud_host_stopping", () => agents.disposeAll());
       context.events.on("workspace_deleting", ({ workspaceId }) => agents.disposeWorkspace(workspaceId));
       context.events.on("workspace_agent_turn_finished", ({ workspaceId, agentId }) => {

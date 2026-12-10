@@ -1,6 +1,6 @@
 import { createNativeAgentModule, nativeAgentParameters as agentParameters } from "@agents-in-the-cloud/native-agent/server";
 import { providerBrandIconHtml } from "@agents-in-the-cloud/shared";
-import { rendering } from "./render.ts";
+import { antigravityToolPresentations, rendering } from "./render.ts";
 import { antigravityRoutes } from "./routes.ts";
 import { createAntigravityAgents } from "./runtime.ts";
 import { agentTypeId, label, requireSetup, settings } from "./setup.ts";
@@ -15,6 +15,7 @@ export const agentsInTheCloudServerModule = createNativeAgentModule({
   routes: antigravityRoutes,
   requireSetup,
   settings,
+  toolPresentations: antigravityToolPresentations,
   openApiPaths: {
     "/workspaces/{id}/antigravity-agents/{agentId}/messages": {
       post: {

@@ -209,3 +209,67 @@ test("normalizes read_file calls and attaches image refs for live and replayed i
     ],
   });
 });
+
+test("derives currentSteps from update_steps calls, ignores failures, and clears finished checklists on the next turn", () => {
+  const state = new AntigravityState();
+  expect(state.currentSteps).toEqual([]);
+
+  const first = state.startTurn("req-1", "Implement feature", []);
+  state.applyUpdate({
+    sessionUpdate: "tool_call",
+    toolCallId: "steps-1",
+    name: "update_steps",
+    status: "in_progress",
+    args: {
+      steps: [
+        { title: "Inspect code", status: "done" },
+        { title: "Edit files", status: "in_progress" },
+        { title: "Run tests", status: "pending" },
+      ],
+    },
+  });
+  state.applyUpdate({ sessionUpdate: "tool_call_update", toolCallId: "steps-1", status: "completed", rawOutput: "OK" });
+  expect(state.currentSteps).toEqual([
+    { title: "Inspect code", status: "done" },
+    { title: "Edit files", status: "in_progress" },
+    { title: "Run tests", status: "pending" },
+  ]);
+
+  state.applyUpdate({
+    sessionUpdate: "tool_call",
+    toolCallId: "steps-bad",
+    name: "update_steps",
+    status: "in_progress",
+    args: { steps: [{ title: "Broken", status: "pending" }] },
+  });
+  state.applyUpdate({ sessionUpdate: "tool_call_update", toolCallId: "steps-bad", status: "failed", rawOutput: "Validation error" });
+  expect(state.currentSteps).toHaveLength(3);
+  expect(state.currentSteps[1]?.title).toBe("Edit files");
+
+  state.finishTurn(first, { stopReason: "end_turn" });
+  const second = state.startTurn("req-2", "Continue", []);
+  expect(state.currentSteps).toHaveLength(3);
+
+  state.applyUpdate({
+    sessionUpdate: "tool_call",
+    toolCallId: "steps-2",
+    name: "update_steps",
+    status: "completed",
+    rawInput: {
+      steps: [
+        { title: "Inspect code", status: "done" },
+        { title: "Edit files", status: "done" },
+        { title: "Run tests", status: "skipped" },
+      ],
+    },
+  });
+  state.finishTurn(second, { stopReason: "end_turn" });
+  expect(state.currentSteps).toEqual([
+    { title: "Inspect code", status: "done" },
+    { title: "Edit files", status: "done" },
+    { title: "Run tests", status: "skipped" },
+  ]);
+
+  state.startTurn("req-3", "Quick question", []);
+  expect(state.currentSteps).toEqual([]);
+});

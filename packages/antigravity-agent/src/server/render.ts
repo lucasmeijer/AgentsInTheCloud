@@ -1,13 +1,19 @@
+import { createAgentStepsToolPresentation } from "@agents-in-the-cloud/agent/server/steps";
 import { createNativeAgentRendering } from "@agents-in-the-cloud/native-agent/server";
 import { antigravityBackgroundActivities, antigravityBackgroundDetail, antigravityBackgroundRoute } from "./background.ts";
 import type { AntigravityRuntime } from "./runtime.ts";
-import { projectAntigravityTurns } from "./state.ts";
+import { parseUpdateStepsTool, projectAntigravityTurns } from "./state.ts";
+
+export const antigravityToolPresentations = new Map([
+  ["update_steps", createAgentStepsToolPresentation(parseUpdateStepsTool)],
+]);
 
 export const rendering = createNativeAgentRendering<AntigravityRuntime>({
   channelName: "antigravity-agent",
   routeSegment: "antigravity-agents",
   busyMode: "followUp",
   transcript: runtime => projectAntigravityTurns(runtime.state.turns, runtime.isTurnRunning, runtime.state.queuedInputs),
+  steps: runtime => runtime.state.currentSteps,
   background: {
     activities: antigravityBackgroundActivities,
     detail: antigravityBackgroundDetail,

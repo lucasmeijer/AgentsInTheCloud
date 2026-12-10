@@ -3,6 +3,7 @@ import { renderLazyTranscriptEntry } from "@agents-in-the-cloud/agent/server/ren
 import { ids, type AgentRenderContext } from "@agents-in-the-cloud/agent/server/render-context";
 import type { TranscriptItem } from "@agents-in-the-cloud/agent/server/transcript";
 import { renderBackgroundActivities, type BackgroundActivity } from "@agents-in-the-cloud/agent/server/background-activity";
+import { renderAgentSteps, type AgentStep } from "@agents-in-the-cloud/agent/server/steps";
 import { renderAgentPane, renderAgentPaneComposerFooter, renderPromptActions, type AgentStatsView } from "@agents-in-the-cloud/builtin-agent/server/render-composer";
 import { LiveTranscriptRenderer, StreamingTexts } from "@agents-in-the-cloud/builtin-agent/server/render-live-transcript";
 import { escapeHtml, type LiveRegion } from "@agents-in-the-cloud/shared";
@@ -13,6 +14,7 @@ export function createNativeAgentRendering<Runtime extends NativeAgentRuntime>(o
   routeSegment: string;
   busyMode?: "steer" | "followUp";
   transcript(runtime: Runtime): TranscriptItem[];
+  steps?(runtime: Runtime): readonly AgentStep[];
   stats(runtime: Runtime): AgentStatsView;
   background?: {
     activities(runtime: Runtime): BackgroundActivity[];
@@ -47,6 +49,7 @@ export function createNativeAgentRendering<Runtime extends NativeAgentRuntime>(o
     return [
       transcriptRegion(runtime),
       { target: ids.background(ctx), html: renderBackgroundActivities(ctx, options.background?.activities(runtime) ?? []) },
+      { target: ids.steps(ctx), html: renderAgentSteps(ctx, options.steps?.(runtime) ?? [], runtime.isTurnRunning) },
       { target: ids.actions(ctx), html: renderPromptActions(ctx, runtime.isTurnRunning, runtime.isBusy, options.busyMode) },
       { target: ids.stats(ctx), html: renderAgentPaneComposerFooter(ctx, options.stats(runtime)), morph: false },
       { target: ids.completionCatalog(ctx), html: runtime.completionCatalog },

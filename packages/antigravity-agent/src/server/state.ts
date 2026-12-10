@@ -1,4 +1,5 @@
 import { isJsonObject } from "@agents-in-the-cloud/core";
+import { isAgentStepsFinished, type AgentStep } from "@agents-in-the-cloud/agent/server/steps";
 import type { ToolView, TranscriptItem, WorkingTranscriptItem } from "@agents-in-the-cloud/agent/server/transcript";
 import { Type, type Static } from "typebox";
 import { Value } from "typebox/value";
@@ -47,6 +48,25 @@ const readArgsSchema = Type.Object({
   EndLine: Type.Optional(Type.Number()),
 });
 
+const stepStatusSchema = Type.Union([
+  Type.Literal("pending"),
+  Type.Literal("in_progress"),
+  Type.Literal("done"),
+  Type.Literal("skipped"),
+  Type.Literal("failed"),
+]);
+
+const updateStepsArgsSchema = Type.Object({
+  steps: Type.Array(Type.Object({
+    title: Type.String(),
+    status: stepStatusSchema,
+  })),
+});
+
+export function parseUpdateStepsTool(tool: ToolView): AgentStep[] | undefined {
+  if (!Value.Check(updateStepsArgsSchema, tool.args)) return undefined;
+  return tool.args.steps.map(step => ({ title: step.title, status: step.status }));
+}
 const textBlockSchema = Type.Object({
   type: Type.Literal("text"),
   text: Type.String(),
@@ -357,6 +377,21 @@ export class AntigravityState {
         return false;
       }
     }
+  }
+
+  get currentSteps(): AgentStep[] {
+    for (let turnIndex = this.turns.length - 1; turnIndex >= 0; turnIndex--) {
+      const turn = this.turns[turnIndex]!;
+      for (let blockIndex = turn.blocks.length - 1; blockIndex >= 0; blockIndex--) {
+        const block = turn.blocks[blockIndex]!;
+        if (block.kind !== "tool" || block.tool.name !== "update_steps" || block.tool.status === "error") continue;
+        const steps = parseUpdateStepsTool(block.tool);
+        if (!steps) continue;
+        if (turnIndex < this.turns.length - 1 && isAgentStepsFinished(steps)) return [];
+        return steps;
+      }
+    }
+    return [];
   }
 
   private findToolBlock(toolCallId: string): Extract<TurnBlock, { kind: "tool" }> | undefined {
