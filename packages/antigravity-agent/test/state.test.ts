@@ -129,3 +129,83 @@ test("closes steered turns without final answers and updates pre-steer tool call
     queued: { submissionId: "req-3", mode: "followUp", stranded: true },
   });
 });
+
+test("normalizes read_file calls and attaches image refs for live and replayed image reads", () => {
+  const state = new AntigravityState();
+  state.startTurn("req-1", "Inspect files", []);
+
+  state.applyUpdate({
+    sessionUpdate: "tool_call",
+    toolCallId: "read-text",
+    name: "read_file",
+    status: "in_progress",
+    args: { Path: "/work/package.json", StartLine: 1, EndLine: 5 },
+  });
+  state.applyUpdate({
+    sessionUpdate: "tool_call_update",
+    toolCallId: "read-text",
+    name: "read_file",
+    status: "completed",
+    args: { Path: "/work/package.json", StartLine: 1, EndLine: 5 },
+    rawOutput: "1: {\n2: }",
+  });
+
+  state.applyUpdate({
+    sessionUpdate: "tool_call",
+    toolCallId: "read-img",
+    name: "read_file",
+    status: "in_progress",
+    args: { Path: "/tmp/shot.png" },
+  });
+  state.applyUpdate({
+    sessionUpdate: "tool_call_update",
+    toolCallId: "read-img",
+    name: "read_file",
+    status: "completed",
+    args: { Path: "/tmp/shot.png" },
+    rawOutput: "Showing binary file of type image/png",
+  });
+
+  state.applyUpdate({
+    sessionUpdate: "tool_call",
+    toolCallId: "replay-img",
+    name: "read_file",
+    status: "completed",
+    args: { Path: "/work/diagram.webp" },
+    rawOutput: "Showing binary file of type image/webp",
+  });
+
+  expect(state.readImageSource("read-text")).toBeUndefined();
+  expect(state.readImageSource("read-img")).toEqual({ path: "/tmp/shot.png", mimeType: "image/png" });
+  expect(state.readImageSource("replay-img")).toEqual({ path: "/work/diagram.webp", mimeType: "image/webp" });
+
+  state.setToolImage("read-img", { data: "iVBORw0KGgo=", mediaType: "image/png" }, { width: 320, height: 200 });
+
+  const items = projectAntigravityTurns(state.turns, false);
+  expect(items[1]).toMatchObject({
+    type: "working",
+    items: [
+      { type: "tool", tool: { callId: "read-text", name: "read", args: { path: "/work/package.json", offset: 1, limit: 5 }, resultText: "1: {\n2: }" } },
+      {
+        type: "tool",
+        tool: {
+          callId: "read-img",
+          name: "read",
+          args: { path: "/tmp/shot.png" },
+          resultText: "Showing binary file of type image/png",
+          resultImages: [{ entryId: "tool-read-img", contentIndex: 0, mimeType: "image/png", width: 320, height: 200 }],
+        },
+      },
+      {
+        type: "tool",
+        tool: {
+          callId: "replay-img",
+          name: "read",
+          args: { path: "/work/diagram.webp" },
+          resultText: "Showing binary file of type image/webp",
+          resultImages: [{ entryId: "tool-replay-img", contentIndex: 0, mimeType: "image/webp" }],
+        },
+      },
+    ],
+  });
+});

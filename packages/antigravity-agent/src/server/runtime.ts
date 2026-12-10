@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { posix } from "node:path";
 import { publishWorkspaceAgentBusy } from "@agents-in-the-cloud/agent/server";
 import type { BackgroundActivity } from "@agents-in-the-cloud/agent/server/background-activity";
 import type { BuiltinSlashCommand } from "@agents-in-the-cloud/agent/server/builtin-slash-commands";
@@ -8,17 +9,18 @@ import { createKeyedOperationQueue, invalidArguments, type AgentsInTheCloudEvent
 import { modelRefValue, parseModelRef, recordSubscriptionInference, setAgentModelPreference, type ComposerModelOption } from "@agents-in-the-cloud/llm/server";
 import { createNativeAgents, type NativeAgentRuntime, type NativeAgentSendMode, type NativeAgentSendResult } from "@agents-in-the-cloud/native-agent/server";
 import { createLivePresentation, type WorkspaceAgentInput } from "@agents-in-the-cloud/shared";
-import { workspaceRoot } from "@agents-in-the-cloud/workspace";
+import { readFileInWorkspace, workspaceRoot } from "@agents-in-the-cloud/workspace";
 import { Value } from "typebox/value";
 import { acpConfigResultSchema, acpPromptResultSchema, acpSessionResultSchema, type AcpNotification } from "./acp.ts";
 import { antigravityHostAppDataDirectory, loadAntigravityBackgroundActivities } from "./background.ts";
 import { liveRegions } from "./render.ts";
 import { agentTypeId, label, prepareAntigravity, settings } from "./setup.ts";
-import { AntigravityState, type AntigravityTurn, type StoredImage } from "./state.ts";
+import { AntigravityState, imageDimensions, type AntigravityTurn, type StoredImage } from "./state.ts";
 import { createAntigravityStore, type AntigravityAgentRecord } from "./store.ts";
 import { openAntigravityTransport, type AntigravityTransport } from "./transport.ts";
 
 const backgroundPollIntervalMs = 5000;
+const maxToolImageBytes = 20 * 1024 * 1024;
 const backgroundTools = new Set(["invoke_subagent", "manage_subagents", "run_command", "manage_task", "run_workflow", "schedule"]);
 
 function inputDigest(input: WorkspaceAgentInput): string {
@@ -50,6 +52,7 @@ export class AntigravityRuntime implements NativeAgentRuntime {
   private backgroundRefreshing = false;
   private backgroundTimer?: ReturnType<typeof setInterval>;
   private readonly inflightTurns = new Set<Promise<void>>();
+  private readonly loadingToolImages = new Map<string, Promise<void>>();
   private readonly serialize = createKeyedOperationQueue();
   readonly presentation = createLivePresentation(() => liveRegions(this));
 
@@ -310,14 +313,44 @@ export class AntigravityRuntime implements NativeAgentRuntime {
     if (notification.sessionId !== this.record.sessionId) return;
     const commandsChanged = this.state.applyUpdate(notification.update);
     if (commandsChanged) void this.refreshCompletionCatalog().catch(() => {});
-    if (
-      (notification.update.sessionUpdate === "tool_call" || notification.update.sessionUpdate === "tool_call_update")
-      && notification.update.name
-      && backgroundTools.has(notification.update.name)
-    ) {
-      void this.refreshBackground();
+    if (notification.update.sessionUpdate === "tool_call" || notification.update.sessionUpdate === "tool_call_update") {
+      if (notification.update.name && backgroundTools.has(notification.update.name)) {
+        void this.refreshBackground();
+      }
+      this.ensureReadImageLoaded(notification.update.toolCallId);
     }
     this.presentation.invalidate();
+  }
+
+  private ensureReadImageLoaded(callId: string): Promise<void> | undefined {
+    if (this.disposed || this.state.toolImages.has(callId)) return undefined;
+    const existing = this.loadingToolImages.get(callId);
+    if (existing) return existing;
+    const source = this.state.readImageSource(callId);
+    if (!source) return undefined;
+    const resolved = posix.isAbsolute(source.path) ? source.path : posix.resolve(workspaceRoot, source.path);
+    const task = (async () => {
+      try {
+        const bytes = await readFileInWorkspace(this.workspaceId, { user: "agents-in-the-cloud", path: resolved }, { maxBytes: maxToolImageBytes });
+        if (this.disposed) return;
+        this.state.setToolImage(callId, { data: bytes.toString("base64"), mediaType: source.mimeType }, imageDimensions(bytes, source.mimeType));
+        this.presentation.invalidate();
+      } catch (error) {
+        console.error(`Could not read Antigravity tool image ${resolved}`, error);
+      } finally {
+        this.loadingToolImages.delete(callId);
+      }
+    })();
+    this.loadingToolImages.set(callId, task);
+    return task;
+  }
+
+  async readToolImage(callId: string, index: number): Promise<StoredImage | undefined> {
+    const cached = this.state.toolImages.get(callId)?.[index];
+    if (cached) return cached;
+    if (index !== 0) return undefined;
+    await this.ensureReadImageLoaded(callId);
+    return this.state.toolImages.get(callId)?.[index];
   }
 
   private async requireTransport(): Promise<AntigravityTransport> {

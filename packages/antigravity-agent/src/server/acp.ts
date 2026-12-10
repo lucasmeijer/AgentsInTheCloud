@@ -66,6 +66,8 @@ export const acpSessionUpdateSchema = Type.Union([
     kind: Type.Optional(Type.String()),
     args: Type.Optional(Type.Unknown()),
     rawInput: Type.Optional(Type.Unknown()),
+    rawOutput: Type.Optional(Type.Unknown()),
+    content: Type.Optional(Type.Array(Type.Unknown())),
   }),
   Type.Object({
     sessionUpdate: Type.Literal("tool_call_update"),

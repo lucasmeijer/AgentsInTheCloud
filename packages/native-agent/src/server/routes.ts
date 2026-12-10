@@ -26,7 +26,7 @@ export function createNativeAgentRoutes<Runtime extends NativeAgentRuntime, Comm
   delivered(runtime: Runtime, requestId: string): boolean;
   isHarnessCommand?(runtime: Runtime, text: string): boolean;
   newConversation?(runtime: Runtime): Promise<void>;
-  sessionImage(runtime: Runtime, entryId: string, index: number): Response;
+  sessionImage(runtime: Runtime, entryId: string, index: number): Response | Promise<Response>;
 }) {
   const verbatim = (runtime: Runtime, text: string) => options.parseCommand(text) !== undefined || options.isHarnessCommand?.(runtime, text) === true;
   return async (request: Request, url: URL): Promise<Response | undefined> => {

@@ -1,6 +1,6 @@
 import { isJsonObject } from "@agents-in-the-cloud/core";
 import type { ToolView, TranscriptItem, WorkingTranscriptItem } from "@agents-in-the-cloud/agent/server/transcript";
-import { Type } from "typebox";
+import { Type, type Static } from "typebox";
 import { Value } from "typebox/value";
 import type { AcpConfigOption, AcpPromptResult, AcpSessionUpdate } from "./acp.ts";
 
@@ -41,9 +41,21 @@ const commandArgsSchema = Type.Object({
   CommandLine: Type.String(),
 });
 
+const readArgsSchema = Type.Object({
+  Path: Type.String(),
+  StartLine: Type.Optional(Type.Number()),
+  EndLine: Type.Optional(Type.Number()),
+});
+
 const textBlockSchema = Type.Object({
   type: Type.Literal("text"),
   text: Type.String(),
+});
+
+const imageBlockSchema = Type.Object({
+  type: Type.Literal("image"),
+  data: Type.String(),
+  mimeType: Type.String(),
 });
 
 const outputTextSchema = Type.Object({
@@ -54,6 +66,49 @@ const outputTextSchema = Type.Object({
   error: Type.Optional(Type.String()),
 });
 
+const binaryImageOutputPattern = /^Showing binary file of type (image\/[a-z0-9.+-]+)$/i;
+
+export interface ImageDimensions {
+  width: number;
+  height: number;
+}
+
+export function imageDimensions(data: Uint8Array, mimeType: string): ImageDimensions | undefined {
+  if (mimeType === "image/png" && data.length >= 24) {
+    const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+    return { width: view.getUint32(16), height: view.getUint32(20) };
+  }
+  if (mimeType === "image/gif" && data.length >= 10) {
+    return { width: data[6]! | data[7]! << 8, height: data[8]! | data[9]! << 8 };
+  }
+  if (mimeType === "image/bmp" && data.length >= 26) {
+    const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+    return { width: Math.abs(view.getInt32(18, true)), height: Math.abs(view.getInt32(22, true)) };
+  }
+  if (mimeType === "image/webp" && data.length >= 30 && String.fromCharCode(...data.slice(12, 16)) === "VP8X") {
+    return {
+      width: 1 + data[24]! + (data[25]! << 8) + (data[26]! << 16),
+      height: 1 + data[27]! + (data[28]! << 8) + (data[29]! << 16),
+    };
+  }
+  if (mimeType === "image/jpeg") {
+    for (let offset = 2; offset + 8 < data.length;) {
+      if (data[offset] !== 0xff) break;
+      const marker = data[offset + 1]!;
+      const length = data[offset + 2]! << 8 | data[offset + 3]!;
+      if (marker >= 0xc0 && marker <= 0xc3) {
+        return { height: data[offset + 5]! << 8 | data[offset + 6]!, width: data[offset + 7]! << 8 | data[offset + 8]! };
+      }
+      offset += 2 + length;
+    }
+  }
+  return undefined;
+}
+
+export function toolImageEntryId(callId: string): string {
+  return `tool-${callId}`;
+}
+
 function toolStatus(status: string | undefined): ToolView["status"] {
   if (status === "in_progress" || status === "pending") return "running";
   if (status === "failed" || status === "error" || status === "cancelled") return "error";
@@ -62,15 +117,25 @@ function toolStatus(status: string | undefined): ToolView["status"] {
 
 type ToolUpdate = Extract<AcpSessionUpdate, { sessionUpdate: "tool_call" | "tool_call_update" }>;
 
+function readArgs(args: Static<typeof readArgsSchema>) {
+  const path = args.Path;
+  if (args.StartLine === undefined) return { path };
+  if (args.EndLine === undefined) return { path, offset: args.StartLine };
+  return { path, offset: args.StartLine, limit: args.EndLine - args.StartLine + 1 };
+}
+
 function normalizeToolCall(update: ToolUpdate) {
   const args = update.args ?? update.rawInput;
   if (update.name === "run_command" && Value.Check(commandArgsSchema, args)) {
     return { name: "bash", args: { command: args.CommandLine } };
   }
+  if (update.name === "read_file" && Value.Check(readArgsSchema, args)) {
+    return { name: "read", args: readArgs(args) };
+  }
   return { name: update.name ?? update.title ?? "tool", args: args ?? {} };
 }
 
-function formatToolOutput(update: Extract<AcpSessionUpdate, { sessionUpdate: "tool_call_update" }>): string {
+function formatToolOutput(update: ToolUpdate): string {
   const { rawOutput, content } = update;
   if (Value.Check(Type.String(), rawOutput)) return rawOutput;
   if (Value.Check(outputTextSchema, rawOutput)) {
@@ -89,9 +154,31 @@ function formatToolOutput(update: Extract<AcpSessionUpdate, { sessionUpdate: "to
   return JSON.stringify(rawOutput, null, 2);
 }
 
+function extractToolImages(update: ToolUpdate): StoredImage[] {
+  if (!Array.isArray(update.content) || !update.content.length) return [];
+  return update.content.flatMap(entry => {
+    if (Value.Check(imageBlockSchema, entry)) return [{ data: entry.data, mediaType: entry.mimeType }];
+    if (isJsonObject(entry) && Value.Check(imageBlockSchema, entry.content)) {
+      return [{ data: entry.content.data, mediaType: entry.content.mimeType }];
+    }
+    return [];
+  });
+}
+
+function binaryImageMimeType(resultText: string | undefined): string | undefined {
+  const match = binaryImageOutputPattern.exec((resultText ?? "").trim());
+  return match?.[1]?.toLowerCase();
+}
+
+function readImagePath(tool: ToolView): string | undefined {
+  if (tool.name !== "read" || !isJsonObject(tool.args)) return undefined;
+  return Value.Check(Type.String(), tool.args.path) && tool.args.path.trim() ? tool.args.path : undefined;
+}
+
 export class AntigravityState {
   turns: AntigravityTurn[] = [];
   queuedInputs: QueuedAntigravityInput[] = [];
+  toolImages = new Map<string, StoredImage[]>();
   notices: string[] = [];
   configOptions: AcpConfigOption[] = [];
   commands: AntigravityCommandInfo[] = [];
@@ -104,11 +191,33 @@ export class AntigravityState {
   reset(clearQueued = true): void {
     this.turns = [];
     if (clearQueued) this.queuedInputs = [];
+    this.toolImages.clear();
     this.notices = [];
     this.contextUsed = null;
     this.contextSize = null;
     this.inputTokens = null;
     this.outputTokens = null;
+  }
+
+  readImageSource(callId: string): { path: string; mimeType: string } | undefined {
+    const tool = this.findToolBlock(callId)?.tool;
+    if (!tool || tool.status !== "ok") return undefined;
+    const path = readImagePath(tool);
+    const mimeType = binaryImageMimeType(tool.resultText);
+    return path && mimeType ? { path, mimeType } : undefined;
+  }
+
+  setToolImage(callId: string, image: StoredImage, dimensions?: ImageDimensions): void {
+    const tool = this.findToolBlock(callId)?.tool;
+    if (!tool) return;
+    this.toolImages.set(callId, [image]);
+    tool.resultImages = [{
+      entryId: toolImageEntryId(callId),
+      contentIndex: 0,
+      mimeType: image.mediaType,
+      width: dimensions?.width,
+      height: dimensions?.height,
+    }];
   }
 
   startTurn(id: string, userText: string, images: StoredImage[]): AntigravityTurn {
@@ -205,30 +314,45 @@ export class AntigravityState {
         const turn = this.currentTurn();
         const normalized = normalizeToolCall(update);
         const now = Date.now();
+        let tool: ToolView;
         if (existing) {
-          if (update.name || update.title) existing.tool.name = normalized.name;
-          if (update.args !== undefined || update.rawInput !== undefined) existing.tool.args = normalized.args;
-          if (update.status) existing.tool.status = toolStatus(update.status);
-          if (update.sessionUpdate === "tool_call_update") {
-            const output = formatToolOutput(update);
-            if (output) existing.tool.resultText = output;
-          }
-          if (existing.tool.status !== "running" && existing.tool.issuedAt !== undefined && existing.tool.durationMs === undefined) {
-            existing.tool.durationMs = Math.max(0, now - existing.tool.issuedAt);
+          tool = existing.tool;
+          if (update.name || (update.title && tool.name === "tool")) tool.name = normalized.name;
+          if (update.args !== undefined || update.rawInput !== undefined) tool.args = normalized.args;
+          if (update.status) tool.status = toolStatus(update.status);
+          if (tool.status !== "running" && tool.issuedAt !== undefined && tool.durationMs === undefined) {
+            tool.durationMs = Math.max(0, now - tool.issuedAt);
           }
         } else {
-          const tool: ToolView = {
+          tool = {
             callId: update.toolCallId,
             name: normalized.name,
             args: normalized.args,
             status: toolStatus(update.status ?? "in_progress"),
             issuedAt: now,
           };
-          if (update.sessionUpdate === "tool_call_update") {
-            const output = formatToolOutput(update);
-            if (output) tool.resultText = output;
-          }
           turn.blocks.push({ kind: "tool", key: `tool:${update.toolCallId}`, tool });
+        }
+        const output = formatToolOutput(update);
+        if (output) tool.resultText = output;
+        const inlineImages = extractToolImages(update);
+        if (inlineImages.length) {
+          this.toolImages.set(tool.callId, inlineImages);
+          tool.resultImages = inlineImages.map((image, index) => {
+            const dimensions = imageDimensions(Buffer.from(image.data.slice(0, 87_384), "base64"), image.mediaType);
+            return {
+              entryId: toolImageEntryId(tool.callId),
+              contentIndex: index,
+              mimeType: image.mediaType,
+              width: dimensions?.width,
+              height: dimensions?.height,
+            };
+          });
+        } else if (tool.status === "ok" && !tool.resultImages?.length) {
+          const mimeType = binaryImageMimeType(tool.resultText);
+          if (mimeType && readImagePath(tool)) {
+            tool.resultImages = [{ entryId: toolImageEntryId(tool.callId), contentIndex: 0, mimeType }];
+          }
         }
         return false;
       }

@@ -13,7 +13,11 @@ export function antigravityRoutes(agents: NativeAgents<AntigravityRuntime>) {
     delivered: (runtime, requestId) => runtime.record.submissions.some(entry => entry.id === requestId),
     isHarnessCommand: (runtime, text) => runtime.isAntigravityCommand(text),
     newConversation: runtime => runtime.newConversation(),
-    sessionImage(runtime, entryId, index) {
+    async sessionImage(runtime, entryId, index) {
+      if (entryId.startsWith("tool-")) {
+        const image = await runtime.readToolImage(entryId.slice("tool-".length), index);
+        return image ? nativeImageResponse(image.data, image.mediaType) : new Response("Image not found", { status: 404 });
+      }
       const queuedId = entryId.startsWith("queued-") ? entryId.slice("queued-".length) : undefined;
       const image = queuedId
         ? runtime.state.queuedInputs.find(entry => entry.id === queuedId)?.images[index]

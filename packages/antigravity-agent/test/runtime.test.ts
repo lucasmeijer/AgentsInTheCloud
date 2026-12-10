@@ -235,3 +235,108 @@ test("supports mid-turn steering, follow-up queueing, promotion, cancellation, a
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("captures and serves images read via read_file", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "antigravity-image-"));
+  try {
+    const child = Bun.spawn([process.execPath, "-e", `
+      import { expect, mock } from "bun:test";
+      const pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+      const pngBytes = Buffer.from(pngBase64, "base64");
+      let notify;
+      const readRequests = [];
+      mock.module(${JSON.stringify(join(import.meta.dir, "../src/server/setup.ts"))}, () => ({
+        agentTypeId: "antigravity",
+        label: "Antigravity",
+        prepareAntigravity: async () => ({ mcp: { url: "http://127.0.0.1:2988/mcp", token: "tok" }, instructions: "inst" }),
+        settings: {
+          prepare: async (parameters = {}) => ({ model: parameters.model || undefined, thinkingLevel: parameters.thinkingLevel || undefined }),
+          renderFooter: async () => "",
+        },
+      }));
+      mock.module(${JSON.stringify(join(import.meta.dir, "../src/server/transport.ts"))}, () => ({
+        openAntigravityTransport: async (_workspaceId, _agentId, onNotification) => {
+          notify = onNotification;
+          return {
+            rpc: {
+              async request(method) {
+                if (method === "initialize") return { protocolVersion: 1 };
+                if (method === "session/new") return { sessionId: "sess-img", configOptions: [] };
+                throw new Error("Unexpected RPC: " + method);
+              },
+              notify() {},
+            },
+            async close() {},
+          };
+        },
+      }));
+      const workspace = await import("@agents-in-the-cloud/workspace");
+      mock.module("@agents-in-the-cloud/workspace", () => ({
+        ...workspace,
+        readFileInWorkspace: async (workspaceId, file) => {
+          readRequests.push({ workspaceId, file });
+          return pngBytes;
+        },
+      }));
+      const rendering = await import(${JSON.stringify(join(import.meta.dir, "../src/server/render.ts"))});
+      mock.module(${JSON.stringify(join(import.meta.dir, "../src/server/render.ts"))}, () => ({ ...rendering, liveRegions: () => [] }));
+      mock.module("@agents-in-the-cloud/agent/server/prompt-templates", () => ({ listPromptOnlyTemplates: async () => [] }));
+      const events = { on() {}, async emit() {} };
+      const { createAntigravityAgents } = await import(${JSON.stringify(join(import.meta.dir, "../src/server/runtime.ts"))});
+      const { antigravityRoutes } = await import(${JSON.stringify(join(import.meta.dir, "../src/server/routes.ts"))});
+      const agents = createAntigravityAgents(() => events);
+      const route = antigravityRoutes(agents);
+
+      const agentId = await agents.create("ws-1");
+      const runtime = await agents.ready("ws-1", agentId);
+      runtime.state.startTurn("req-1", "Look at screenshot", []);
+
+      notify({
+        method: "session/update",
+        sessionId: "sess-img",
+        update: {
+          sessionUpdate: "tool_call",
+          toolCallId: "call_img_1",
+          name: "read_file",
+          status: "in_progress",
+          args: { Path: "/tmp/shot.png" },
+        },
+      });
+      notify({
+        method: "session/update",
+        sessionId: "sess-img",
+        update: {
+          sessionUpdate: "tool_call_update",
+          toolCallId: "call_img_1",
+          name: "read_file",
+          status: "completed",
+          args: { Path: "/tmp/shot.png" },
+          rawOutput: "Showing binary file of type image/png",
+        },
+      });
+
+      const url = new URL(\`http://localhost/workspaces/ws-1/antigravity-agents/\${agentId}/session-images/tool-call_img_1/0\`);
+      const response = await route(new Request(url), url);
+      expect(response?.status).toBe(200);
+      expect(response?.headers.get("Content-Type")).toBe("image/png");
+      expect(Buffer.from(await response.arrayBuffer())).toEqual(pngBytes);
+      expect(readRequests).toEqual([{ workspaceId: "ws-1", file: { user: "agents-in-the-cloud", path: "/tmp/shot.png" } }]);
+
+      const toolBlock = runtime.state.turns[0].blocks[0];
+      expect(toolBlock.tool.name).toBe("read");
+      expect(toolBlock.tool.resultImages).toEqual([{
+        entryId: "tool-call_img_1",
+        contentIndex: 0,
+        mimeType: "image/png",
+        width: 1,
+        height: 1,
+      }]);
+
+      await agents.disposeAll();
+    `], { cwd: join(import.meta.dir, ".."), env: { ...process.env, ATELIER_DATA_DIR: directory }, stdout: "pipe", stderr: "pipe" });
+    const [code, stdout, stderr] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
+    expect({ code, stdout, stderr }).toEqual({ code: 0, stdout: "", stderr: "" });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
