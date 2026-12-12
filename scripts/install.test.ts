@@ -2,10 +2,10 @@ import { expect, test } from "bun:test";
 
 const installer = await Bun.file(new URL("./install.sh", import.meta.url)).text();
 
-function run(options: { systemState?: "restarting" | "exited"; nonRoot?: boolean; denySudo?: boolean; mac?: boolean; wsl?: boolean; installed?: boolean; old?: boolean; legacyAtelier?: boolean; legacyVolumeOnly?: boolean; legacyPreSystem?: boolean; legacyDownloadFails?: boolean; legacyDelegateFails?: boolean; pullFails?: boolean; pullDenied?: boolean; appFails?: boolean; retryUpdateRequest?: boolean; rejectUpdateRequest?: boolean; pendingHealth?: boolean; missingFilesystem?: boolean; loadable?: boolean; uninstallAnswer?: string; uninstallFails?: boolean; uninstallRequestFails?: boolean; inventoryFails?: boolean; volumeOnly?: boolean; volumeRemovalFails?: boolean; initiallyStopped?: boolean; channel?: string; systemRepository?: string } = {}, args: string[] = []) {
+function run(options: { systemState?: "restarting" | "exited"; nonRoot?: boolean; denySudo?: boolean; mac?: boolean; wsl?: boolean; installed?: boolean; old?: boolean; legacyAtelier?: boolean; legacyVolumeOnly?: boolean; legacyPreSystem?: boolean; legacyDownloadFails?: boolean; legacyDelegateFails?: boolean; pullFails?: boolean; pullDenied?: boolean; appFails?: boolean; retryUpdateRequest?: boolean; rejectUpdateRequest?: boolean; pendingHealth?: boolean; missingFilesystem?: boolean; loadable?: boolean; uninstallAnswer?: string; uninstallFails?: boolean; uninstallRequestFails?: boolean; inventoryFails?: boolean; volumeOnly?: boolean; volumeRemovalFails?: boolean; initiallyStopped?: boolean; channel?: string; systemRepository?: string; dockerStopped?: boolean; dockerInfoFails?: boolean } = {}, args: string[] = []) {
   const logPath = `/tmp/agents-in-the-cloud-install-test-${crypto.randomUUID()}.log`;
   const mock = `
-mktemp() { if [[ "$*" == *atelier-legacy-uninstall* ]]; then echo "${logPath}.legacy"; else echo "${logPath}"; fi; }
+mktemp() { if [[ "$*" == *atelier-legacy-uninstall* ]]; then echo "${logPath}.legacy"; else : >"${logPath}"; echo "${logPath}"; fi; }
 curl() { printf 'CURL %s\\n' "$*" >&2; return ${options.legacyDownloadFails ? 22 : 0}; }
 bash() { printf 'LEGACY BASH %s\\n' "$*" >&2; return ${options.legacyDelegateFails ? 1 : 0}; }
 sleep() { command sleep 0.01; }
@@ -29,6 +29,9 @@ mkdir() { :; }
 docker() {
   printf 'DOCKER %s\\n' "$*" >&2
   case "$1 \${2:-}" in
+    'info '*)
+      if [ "${options.dockerStopped ? 1 : 0}" -eq 1 ]; then echo 'failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running' >&2; return 1; fi
+      return ${options.dockerInfoFails ? 1 : 0} ;;
     'container inspect')
       case "$3" in
         agents-in-the-cloud-system) return ${options.installed ? 0 : 1} ;;
@@ -532,4 +535,24 @@ test("legacy installation storage remaining after container removal still delega
   expect(result.output).toContain("LEGACY BASH");
   expect(result.output).toContain("DELETE ATELIER");
   expect(result.output).not.toContain("Nothing to uninstall");
+});
+
+test("a stopped Docker on macOS says to start it instead of pointing at the log", () => {
+  const result = run({ mac: true, dockerStopped: true });
+  expect(result.status).toBe(1);
+  expect(result.output).toContain("Docker is installed, but it isn't running. Start Docker Desktop (or run: colima start, if you use Colima), then run this installer again.");
+  expect(result.output).not.toContain("DOCKER pull");
+});
+
+test("a stopped Docker on Linux says how to start it", () => {
+  const result = run({ dockerStopped: true });
+  expect(result.status).toBe(1);
+  expect(result.output).toContain("Run: sudo systemctl start docker, then run this installer again.");
+});
+
+test("other Docker check failures still point at the bootstrap log", () => {
+  const result = run({ mac: true, dockerInfoFails: true });
+  expect(result.status).toBe(1);
+  expect(result.output).toContain("Checking Docker failed. See the bootstrap log for details.");
+  expect(result.output).not.toContain("isn't running");
 });
