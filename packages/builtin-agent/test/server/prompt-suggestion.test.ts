@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { AssistantMessage, Message, Usage } from "@earendil-works/pi-ai";
-import type { JsonRepresentation } from "@earendil-works/chord";
+import type { JsonRepresentation } from "@earendil-works/chord/json";
 import { acceptablePromptSuggestion, addModelUsage, promptSuggestionDue, promptSuggestionEligible, promptSuggestionMissedCache, subscriptionNearLimit } from "../../src/server/prompt-suggestion.ts";
 
 function usage(input: number, cacheRead: number, output = 20): Usage {

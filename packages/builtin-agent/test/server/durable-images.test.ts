@@ -56,12 +56,14 @@ test("shared read registry resolves each conversation's model profile and preser
     const image = durableEntryContent(result).find((part) => part.type === "image")!;
     expect(image).toBeDefined();
     const text = durableEntryContent(result).filter((part) => part.type === "text").map((part) => part.text).join("\n");
+    const toolResult = result.model?.[0];
+    const details = toolResult?.role === "toolResult" ? toolResult.details : undefined;
     if (modelId === "small") {
       expect(text).toContain("4x4");
       expect(image.data).not.toBe(png);
-      expect(text).not.toContain("does not support images");
+      expect(details).toBeUndefined();
     } else {
-      expect(text).toContain("does not support images");
+      expect(details).toEqual({ imageUnsupportedByModel: "text" });
       expect(image.data).toBe(png);
     }
     entries.push({ modelId, result });

@@ -1,7 +1,7 @@
 import { contentText, createAssistantMessageEventStream, type AssistantMessage, type Message, type Models, type ToolCall } from "@earendil-works/pi-ai";
 import { CODEMODE_TOOL_NAME } from "@earendil-works/pi-durable/codemode";
 import { AssistantEntry, CompactionEntry, defineEntry, ResetEntry, defineExtension, GenerationTask, hook, LiveDoc, type ConversationId, type Cursor, type EntryId, type Harness, type ToolExecutionApi, type ToolRegistration, type Tx } from "@earendil-works/pi-durable";
-import type { Context } from "@earendil-works/chord";
+import type { Context } from "@earendil-works/chord/context";
 import { AgentsInTheCloudCoreError } from "@agents-in-the-cloud/core";
 import { codemodeTemplateScript, type PromptTemplate } from "@agents-in-the-cloud/agent/server/prompt-templates";
 import { withStreamSimple } from "./durable-models.ts";
@@ -94,10 +94,11 @@ async function templateEndsRun(api: Pick<ToolExecutionApi, "callId" | "conversat
  */
 export function createCodemodeTemplates(templates: () => Promise<readonly PromptTemplate[]>, harness: () => Harness) {
   const responses = new WeakMap<Message, AssistantMessage>();
-  const extension = defineExtension({ name: "agents-in-the-cloud.codemode-templates", wraps: [{ tool: CODEMODE_TOOL_NAME, wrap: (tool: ToolRegistration): ToolRegistration => ({
+  const extension = defineExtension({ name: "agents-in-the-cloud.codemode-templates", wraps: [{ kind: "tool", tool: CODEMODE_TOOL_NAME, wrap: (tool: ToolRegistration): ToolRegistration => ({
     ...tool,
     async execute(args, api, context) {
       const result = await tool.execute(args, api, context);
+      if (result.kind !== undefined) return result;
       const endsRun = await templateEndsRun(api, harness(), context);
       return endsRun ? { ...result, control: { ...result.control, terminate: true } } : result;
     },

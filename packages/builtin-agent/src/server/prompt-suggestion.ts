@@ -1,4 +1,4 @@
-import type { JsonRepresentation } from "@earendil-works/chord";
+import type { JsonRepresentation } from "@earendil-works/chord/json";
 import type { Message, Usage, UserMessage } from "@earendil-works/pi-ai";
 import { getProviderUsageOverview, supportedUsageProviders, type ProviderUsageOverview } from "@agents-in-the-cloud/llm/server";
 

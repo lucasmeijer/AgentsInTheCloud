@@ -1,7 +1,6 @@
 import { posix } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Context } from "@earendil-works/chord";
-import { awaitWithContext } from "@earendil-works/chord/context";
+import { awaitWithContext, type Context } from "@earendil-works/chord/context";
 import { err, ExecutionError, FileError, LineScanner, ok, type BinaryReader, type ExecutionEnv, type FileErrorCode, type FileInfo, type Result } from "@earendil-works/pi-durable/env";
 import { openFileInWorkspace, readFileInWorkspace, runInWorkspace, statFilesInWorkspace, workspaceRoot, WorkspaceHelperError, WorkspaceHelperStatus, writeFileInWorkspace, type WorkspaceFileStat } from "@agents-in-the-cloud/workspace";
 
@@ -182,6 +181,7 @@ export class WorkspaceFileSystem implements ExecutionEnv {
   readonly appendFile: ExecutionEnv["appendFile"] = async (path) => unsupported(path);
   readonly truncateFile: ExecutionEnv["truncateFile"] = async (path) => unsupported(path);
   readonly flushFile: ExecutionEnv["flushFile"] = async (path) => unsupported(path);
+  readonly flushDir: ExecutionEnv["flushDir"] = async (path) => unsupported(path);
   readonly renameFile: ExecutionEnv["renameFile"] = async (path) => unsupported(path);
   readonly listDir: ExecutionEnv["listDir"] = async (path) => unsupported(path);
   readonly openDirReader: ExecutionEnv["openDirReader"] = async (path) => unsupported(path);

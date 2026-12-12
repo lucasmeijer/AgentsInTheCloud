@@ -1,5 +1,6 @@
-import type { JsonValue } from "@earendil-works/chord";
-import { defineEntry, type Extension, type JsonObject, type NestedToolExecutionResult, type ToolExecutionApi } from "@earendil-works/pi-durable";
+import type { Context } from "@earendil-works/chord/context";
+import type { JsonValue } from "@earendil-works/chord/json";
+import { defineEntry, type Extension, type JsonObject, type NestedCallOptions, type NestedToolCall, type NestedToolExecutionResult, type ToolExecutionApi } from "@earendil-works/pi-durable";
 import { CODEMODE_TOOL_NAME, createCodemodeExtension, type CodemodeToolInput } from "@earendil-works/pi-durable/codemode";
 import type { CodemodeSandbox } from "@earendil-works/pi-codemode";
 import { Type } from "typebox";
@@ -65,24 +66,45 @@ function endSummary(end: CallEnd): string {
 }
 
 function recordingCalls(api: ToolExecutionApi): ToolExecutionApi {
-  return {
-    ...api,
-    async executeTool(name, toolArgs, callContext, options) {
-      const key = options?.key;
-      if (key === undefined) throw new Error("Code mode calls tools by key");
-      const record = (data: CallStart | CallEnd) => api.commit(async tx => {
-        await tx.appendEntry(codemodeCallEntry, api.conversationId, { data: { callId: api.callId, key, ...data } });
-      }, callContext);
-      const argumentsJson = displayJson(toolArgs);
-      await record(callStart(name, argumentsJson));
-      api.output(`started ${key}: ${name} ${argumentsJson.slice(0, 200)}\n`);
-      const result = await api.executeTool(name, toolArgs, callContext, options);
+  async function executeTool(
+    name: string,
+    toolArgs: JsonObject,
+    callContext: Context,
+    options?: NestedCallOptions & { readonly wait?: true },
+  ): Promise<NestedToolExecutionResult>;
+  async function executeTool(
+    name: string,
+    toolArgs: JsonObject,
+    callContext: Context,
+    options: NestedCallOptions & { readonly wait: false },
+  ): Promise<NestedToolCall>;
+  async function executeTool(
+    name: string,
+    toolArgs: JsonObject,
+    callContext: Context,
+    options?: NestedCallOptions & { readonly wait?: boolean },
+  ): Promise<NestedToolExecutionResult | NestedToolCall> {
+    const key = options?.key;
+    if (key === undefined) throw new Error("Code mode calls tools by key");
+    const record = (data: CallStart | CallEnd) => api.commit(async tx => {
+      await tx.appendEntry(codemodeCallEntry, api.conversationId, { data: { callId: api.callId, key, ...data } });
+    }, callContext);
+    const finish = async (result: NestedToolExecutionResult) => {
       const end = callEnd(result);
       await record(end);
       api.output(`finished ${key}: ${endSummary(end)}\n`);
       return result;
-    },
-  };
+    };
+    const argumentsJson = displayJson(toolArgs);
+    await record(callStart(name, argumentsJson));
+    api.output(`started ${key}: ${name} ${argumentsJson.slice(0, 200)}\n`);
+    if (options?.wait === false) {
+      const call = await api.executeTool(name, toolArgs, callContext, { ...options, wait: false });
+      return { ...call, result: async (resultContext) => finish(await call.result(resultContext)) };
+    }
+    return finish(await api.executeTool(name, toolArgs, callContext, options ? { ...options, wait: true } : undefined));
+  }
+  return { ...api, executeTool };
 }
 
 /**

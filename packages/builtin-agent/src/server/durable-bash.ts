@@ -1,4 +1,4 @@
-import type { Context } from "@earendil-works/chord";
+import type { Context } from "@earendil-works/chord/context";
 import { defineDoc, defineExtension, defineTask, defineTool, type TaskId } from "@earendil-works/pi-durable";
 import type { TerminalProcesses } from "@agents-in-the-cloud/observable-terminal/server";
 import { workspaceRoot, workspaceTerminalProcesses } from "@agents-in-the-cloud/workspace";

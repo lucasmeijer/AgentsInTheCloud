@@ -1,6 +1,6 @@
 import { defineWorkspaceTool } from "../../agent/src/server/workspace-tool.ts";
 import { afterEach, expect, test } from "bun:test";
-import { createMcpExtension, createCodemodeExtension, type ExtensionAPI, type McpServerConfig, type ToolInfo, type ToolDefinition } from "@earendil-works/pi-coding-agent";
+import { createMcpExtension, createCodemodeExtension, type ExtensionAPI, type McpServerConfig, type PendingNamespace, type ToolInfo, type ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { createAgentMcpServer } from "../../agent/src/server/mcp-server.ts";
 import { registerPiAgentsInTheCloud } from "../src/extension/pi-agents-in-the-cloud.ts";
@@ -14,16 +14,25 @@ function fakePi() {
   const handlers = new Map<string, FakeHandler[]>();
   const tools = new Map<string, ToolDefinition<any, any>>();
   const servers = new Map<string, McpServerConfig>();
+  const pendingNamespaces = new Map<string, PendingNamespace>();
   const executions: unknown[][] = [];
   const notices: string[] = [];
   let active: string[] = [];
-  const partial: Pick<ExtensionAPI, "on" | "registerMcpServer" | "getMcpServers" | "registerCommand" | "registerTool" | "registerToolRenderer" | "getAllTools" | "getActiveTools" | "setActiveTools" | "exec"> = {
+  const partial: Pick<ExtensionAPI, "on" | "registerMcpServer" | "getMcpServers" | "registerPendingNamespace" | "getPendingNamespaces" | "getSettings" | "registerCommand" | "registerTool" | "registerToolRenderer" | "getAllTools" | "getActiveTools" | "setActiveTools" | "exec"> = {
     on(name: string, handler: FakeHandler) {
       handlers.set(name, [...(handlers.get(name) ?? []), handler]);
       return () => { handlers.set(name, handlers.get(name)!.filter((entry) => entry !== handler)); };
     },
     registerMcpServer(name: string, config: McpServerConfig) { servers.set(name, config); },
     getMcpServers() { return [...servers].map(([name, config]) => ({ name, config, extensionPath: "pi-agents-in-the-cloud" })); },
+    registerPendingNamespace(namespace, ready) {
+      const done = ready.then(() => undefined);
+      const entry: PendingNamespace = { namespace, ready: done };
+      pendingNamespaces.set(namespace.name, entry);
+      void done.finally(() => { if (pendingNamespaces.get(namespace.name) === entry) pendingNamespaces.delete(namespace.name); }).catch(() => {});
+    },
+    getPendingNamespaces() { return [...pendingNamespaces.values()]; },
+    getSettings() { return {}; },
     registerCommand() {},
     registerToolRenderer() {},
     registerTool(tool: ToolDefinition<any, any>) { tools.set(tool.name, tool); },
@@ -93,6 +102,7 @@ test("Pi native MCP discovers AgentsInTheCloud tools and does not duplicate nati
   createMcpExtension({ loadConfig: () => ({ servers: [], errors: [] }) })(f.pi);
   cleanup.push(() => f.emit("session_shutdown"));
   await f.emit("session_start");
+  await Promise.all(f.pi.getPendingNamespaces().map(({ ready }) => ready));
   await f.emit("before_agent_start");
   await f.emit("tool_call", { toolName: "codemode", input: { code: "searchTools('present')" } });
 

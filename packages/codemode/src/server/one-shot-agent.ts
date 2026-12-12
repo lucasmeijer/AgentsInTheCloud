@@ -2,7 +2,7 @@
 // runs a fresh conversation and resolves to its final answer, parsed as JSON and validated against `schema`. Nothing is
 // reported to the calling conversation: only the script's return value reaches it.
 import { randomUUID } from "node:crypto";
-import type { JsonValue } from "@earendil-works/chord";
+import type { JsonValue } from "@earendil-works/chord/json";
 import { clampThinkingLevel, type Models, type ModelThinkingLevel } from "@earendil-works/pi-ai";
 import { AgentDoc, configure, defineDoc, defineEntry, defineTool, UsageDoc, type ConversationId } from "@earendil-works/pi-durable";
 import { CODEMODE_TOOL_NAME } from "@earendil-works/pi-durable/codemode";

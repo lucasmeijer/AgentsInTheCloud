@@ -1,4 +1,5 @@
-import type { Context, WatchCall } from "@earendil-works/chord";
+import type { Context } from "@earendil-works/chord/context";
+import type { WatchCall } from "@earendil-works/chord/watch";
 
 export function onValues<T>(listener: (value: T, context: Context) => void | Promise<void>) {
   return async (call: WatchCall<T>, context: Context) => {
