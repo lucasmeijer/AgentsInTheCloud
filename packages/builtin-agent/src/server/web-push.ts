@@ -3,20 +3,20 @@ import { isGitWorkspaceTemplateInit } from "@agents-in-the-cloud/workspace-templ
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { getAgentsInTheCloudRuntimeContext } from "@agents-in-the-cloud/core";
-import webPush, { type PushSubscription } from "web-push";
+import { generateVAPIDKeys, sendNotification, WebPushError, type PushSubscription, type VapidKeys } from "web-push";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
 import type { AgentRenderContext } from "@agents-in-the-cloud/agent/server/render-context";
 
 const vapidSchema = Type.Object({ publicKey: Type.String(), privateKey: Type.String() });
-let keys: Promise<webPush.VapidKeys> | undefined;
+let keys: Promise<VapidKeys> | undefined;
 
-function vapidKeys(): Promise<webPush.VapidKeys> {
+function vapidKeys(): Promise<VapidKeys> {
   return keys ??= (async () => {
     const directory = getAgentsInTheCloudRuntimeContext().agentsInTheCloudDataDir;
     const path = join(directory, "web-push-vapid.json");
     if (await Bun.file(path).exists()) return Value.Parse(vapidSchema, JSON.parse(await readFile(path, "utf8")));
-    const generated = webPush.generateVAPIDKeys();
+    const generated = generateVAPIDKeys();
     await mkdir(directory, { recursive: true });
     await writeFile(path, JSON.stringify(generated), { mode: 0o600, flag: "wx" });
     return generated;
@@ -51,7 +51,7 @@ export async function sendTurnNotification(ctx: AgentRenderContext, subscription
   const init = title ? undefined : await getWorkspaceInit(ctx.workspaceId);
   const workspaceName = title || (isGitWorkspaceTemplateInit(init) ? init.name : undefined) || `Workspace ${ctx.workspaceId}`;
   try {
-    await webPush.sendNotification(subscription, JSON.stringify({
+    await sendNotification(subscription, JSON.stringify({
       title: `${workspaceName} is ready`,
       url: `/workspaces/${encodeURIComponent(ctx.workspaceId)}?agent=${encodeURIComponent(ctx.agentId)}`,
       tag: `agent-turn:${ctx.workspaceId}:${ctx.agentId}`,
@@ -64,7 +64,7 @@ export async function sendTurnNotification(ctx: AgentRenderContext, subscription
   } catch (error) {
     // Expired/revoked browser subscriptions are expected external input. The
     // one-shot intent has already been consumed; never carry it into a new turn.
-    if (error instanceof webPush.WebPushError && (error.statusCode === 404 || error.statusCode === 410)) return;
+    if (error instanceof WebPushError && (error.statusCode === 404 || error.statusCode === 410)) return;
     throw error;
   }
 }

@@ -93,8 +93,7 @@ true || false # not a | pipeline`);
     expect(formatBashCommandForDisplay(command)).toBe(`for i in $(seq 1 60); do
   status=$(curl -sS example.test)
   if grep -q ready /tmp/status; then
-    echo ready-$i-$status
-    break
+    echo ready-$i-$status; break
   fi
   echo waiting
   sleep 2

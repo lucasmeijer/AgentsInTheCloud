@@ -39,9 +39,9 @@
     "./server/steps": "./src/server/steps.ts"
   },
   "dependencies": {
-    "@wasm-fmt/biome_fmt": "0.2.9",
-    "@wasm-fmt/ruff_fmt": "0.15.20",
-    "@wasm-fmt/shfmt": "0.2.7",
+    "@wasm-fmt/biome_fmt": "0.2.10",
+    "@wasm-fmt/ruff_fmt": "0.17.7",
+    "@wasm-fmt/shfmt": "0.3.0",
     "@agents-in-the-cloud/core": "workspace:*",
     "@agents-in-the-cloud/design-system": "workspace:*",
     "@agents-in-the-cloud/markdown": "workspace:*",

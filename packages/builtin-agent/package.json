@@ -26,7 +26,7 @@
     "@earendil-works/pi-coding-agent": "catalog:",
     "typebox": "^1.0.57",
     "@agents-in-the-cloud/workspace": "workspace:*",
-    "web-push": "3.6.7",
+    "web-push": "4.0.0",
     "@agents-in-the-cloud/llm": "workspace:*",
     "@agents-in-the-cloud/prompt": "workspace:*",
     "@earendil-works/pi-durable": "catalog:",
