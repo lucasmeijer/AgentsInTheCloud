@@ -2,6 +2,9 @@ import { agentsInTheCloudThemeName } from "./theme.ts";
 
 const changedLineCSS = `[data-line-type="change-addition"], [data-line-type="change-deletion"] { --mix-light: 80%; --mix-dark: 80%; }`;
 export const wordDiffCSS = `[data-line-type="change-addition"] [data-diff-span] { background-color: color-mix(in srgb, var(--diffs-addition-base) 20%, transparent); } [data-line-type="change-deletion"] [data-diff-span] { background-color: color-mix(in srgb, var(--diffs-deletion-base) 20%, transparent); }`;
+// Tint the caret's line instead of Pierre's outline. Unsafe CSS sits in a lower cascade
+// layer than Pierre's editor styles, so the overrides must be important.
+export const editorActiveLineCSS = `[data-line][data-editor-active-line]::after { box-shadow: none !important; } [data-line][data-editor-active-line] { background-color: color-mix(in srgb, var(--diffs-fg) 4%, transparent) !important; }`;
 const changesLayoutCSS = `[data-code] { padding-block: 0; overflow-x: auto; }`;
 
 export const pierreHighlightOptions = {

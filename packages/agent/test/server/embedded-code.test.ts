@@ -179,9 +179,8 @@ rg ready /tmp/status |
 
   test("recognizes positional and explicit ripgrep patterns without highlighting option arguments", () => {
     const html = renderEmbedded(`rg --glob '*.ts' -e 'TODO|FIXME' --regexp '^HACK\\b' packages`);
-    expect(html.match(/class="language-regex"/g)).toHaveLength(2);
-    expect(html).toContain(`<span class="language-regex">TODO`);
-    expect(html).not.toContain(`class="language-regex">*.ts`);
+    const regexSpans = [...html.matchAll(/<span class="language-regex">((?:<span [^>]*>[^<]*<\/span>|[^<])*)<\/span>/g)].map((match) => renderedText(match[1]!));
+    expect(regexSpans).toEqual(["TODO|FIXME", "^HACK\\b"]);
   });
 
   test("leaves dynamic or shell-transformed patterns and regex-like arguments to other commands opaque", () => {

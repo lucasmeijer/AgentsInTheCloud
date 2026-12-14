@@ -8,7 +8,7 @@ import type { CodeView, CodeViewItem, CodeViewOptions, CodeViewDiffItem, Virtual
 import { copyTextToClipboard, type WorkspaceClientModule, type WorkspaceClientControllerConstructor } from "@agents-in-the-cloud/shared";
 import { createDiffEndpointsController } from "./diff-endpoints-controller.ts";
 import { createCommitLinkController } from "./commit-link-controller.ts";
-import { changesDiffOptions, wordDiffCSS } from "@agents-in-the-cloud/syntax/diff-options";
+import { changesDiffOptions, editorActiveLineCSS, wordDiffCSS } from "@agents-in-the-cloud/syntax/diff-options";
 
 const layoutStorageKey = "agents-in-the-cloud:changes-layout";
 const wrapStorageKey = "agents-in-the-cloud:changes-wrap";
@@ -16,7 +16,7 @@ const unchangedStorageKey = "agents-in-the-cloud:changes-unchanged";
 const groupedStorageKey = "agents-in-the-cloud:changes-grouped";
 const groupItemPrefix = "/changes-group/";
 
-const viewerCSS = `${wordDiffCSS} [data-diffs-header] { background: var(--bg); } :host([data-changes-media]) [data-line-number-content] { visibility: hidden; }`;
+const viewerCSS = `${wordDiffCSS} ${editorActiveLineCSS} [data-diffs-header] { background: var(--bg); } :host([data-changes-media]) [data-line-number-content] { visibility: hidden; }`;
 
 function createChangesController(Controller: WorkspaceClientControllerConstructor) {
   return class ChangesController extends Controller {

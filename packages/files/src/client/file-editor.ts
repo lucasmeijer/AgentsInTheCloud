@@ -1,6 +1,6 @@
 import { setToggleValue, type ToggleChangeEvent } from "@agents-in-the-cloud/design-system/toggle/client";
 import { errorMessage, type WorkspaceClientControllerConstructor } from "@agents-in-the-cloud/shared";
-import { pierreHighlightOptions } from "@agents-in-the-cloud/syntax/diff-options";
+import { editorActiveLineCSS, pierreHighlightOptions } from "@agents-in-the-cloud/syntax/diff-options";
 import type { CodeView, CodeViewFileItem, CodeViewOptions } from "@pierre/diffs";
 import type { Editor, EditorChangeEvent, EditorType } from "@pierre/diffs/edit";
 import { editFileText, editorText } from "../editable-text.ts";
@@ -52,10 +52,6 @@ function fileDraft(url: string, file: EditableFileResponse): FileDraft {
   draft.changedOnDisk(file);
   return draft;
 }
-
-// Tint the caret's line instead of Pierre's outline. Unsafe CSS sits in a lower cascade
-// layer than Pierre's editor styles, so the overrides must be important.
-const editorCSS = `[data-line][data-editor-active-line]::after { box-shadow: none !important; } [data-line][data-editor-active-line] { background-color: color-mix(in srgb, var(--diffs-fg) 4%, transparent) !important; }`;
 
 type EditorRefreshDetail = { workspaceId: string };
 
@@ -186,7 +182,7 @@ export function createFileEditorController(Controller: WorkspaceClientController
         disableFileHeader: true,
         disableLineNumbers: true,
         layout: { paddingTop: 12, paddingBottom: 40, gap: 0 },
-        unsafeCSS: editorCSS,
+        unsafeCSS: editorActiveLineCSS,
         createEditor: (type, options, key) => new Editor(type, {
           ...options,
           roundedSelection: false,
