@@ -17,6 +17,7 @@ import { dialogHtml } from "@agents-in-the-cloud/design-system/dialog";
 import { panelHtml } from "@agents-in-the-cloud/design-system/panel";
 import { Icons } from "@agents-in-the-cloud/design-system/icons";
 import { warningBannerHtml } from "@agents-in-the-cloud/design-system/warning-banner";
+import { creatableGitHostingProviders, onGitHostingCredentialsChanged } from "@agents-in-the-cloud/git-hosting";
 import { parseModelRef, renderModelsDialog } from "@agents-in-the-cloud/llm/server";
 import { getWorkspaceTemplateConfiguration, isGitWorkspaceTemplateInit, workspaceTemplateIdFromInit, workspaceTemplateIdOfInit, isSshAuthenticationFailure, listWorkspaceTemplates, sshHostTrustFailure, scanSshHost, trustScannedSshHost, workspaceSshTrustRequests, onWorkspaceSshTrustChanged, decideWorkspaceSshTrust, cancelWorkspaceSshTrust, workspaceInitFromTemplate, type WorkspaceTemplateConfiguration, type WorkspaceTemplateSummary } from "@agents-in-the-cloud/workspace-templates";
 import { validDraftId } from "@agents-in-the-cloud/prompt/server";
@@ -232,7 +233,10 @@ export function createWebApp(deps: WebAppDeps): WebApp {
       .map((entry) => ({ workspaceId: entry.id, title: workspaceTitle(entry) })),
     invalidatePresentation,
     createAgentWorkspace: (workspaceTemplate, request) => createAgentWorkspaceFromForm(request, { workspaceTemplate }),
+    renderLaunchComposerFrame: (workspaceTemplate, autoSelect) => renderLaunchComposerFrame(workspaceTemplate, autoSelect),
   });
+
+  onGitHostingCredentialsChanged(invalidatePresentation);
 
   function workspaceMountId(id: string): string {
     return domId("workspace_mount", id);
@@ -312,7 +316,7 @@ export function createWebApp(deps: WebAppDeps): WebApp {
       titleCaption: "Create workspace from a template, and then…",
       titleParts: {
         before: "Create workspace from",
-        controlHtml: renderLaunchWorkspaceTemplate((await listWorkspaceTemplates()).workspaceTemplates, workspaceTemplate, autoSelect),
+        controlHtml: renderLaunchWorkspaceTemplate((await listWorkspaceTemplates()).workspaceTemplates, workspaceTemplate, autoSelect, creatableGitHostingProviders()),
         after: ", and then…",
       },
       closeLabel: "Close launch composer",
@@ -377,7 +381,7 @@ export function createWebApp(deps: WebAppDeps): WebApp {
         warnings: entry.warnings,
       };
     });
-    return { workspaceTemplates, workspaces };
+    return { workspaceTemplates, workspaces, creatableGitHostingProviders: creatableGitHostingProviders().map(({ id, label }) => ({ id, label })) };
   }
 
   function workViewPresentations(workspaceId: string, currentWorkViews: readonly WorkspaceWorkViewPresentation[], storedWorkViews: readonly WorkspaceWorkViewState[]): WorkPaneContribution[] {
@@ -1191,7 +1195,7 @@ export function createWebApp(deps: WebAppDeps): WebApp {
     }
     if (url.pathname === "/launch-composer/workspace-template" && request.method === "GET") {
       const reference = url.searchParams.get("workspaceTemplate");
-      return response(renderLaunchWorkspaceTemplate((await listWorkspaceTemplates()).workspaceTemplates, reference ? await workspaceTemplateRoutes.byReference(reference) : undefined, url.searchParams.get("autoSelect") === "true"));
+      return response(renderLaunchWorkspaceTemplate((await listWorkspaceTemplates()).workspaceTemplates, reference ? await workspaceTemplateRoutes.byReference(reference) : undefined, url.searchParams.get("autoSelect") === "true", creatableGitHostingProviders()));
     }
     if (url.pathname === "/launch-composer/agent-type" && request.method === "GET") return response(await renderLaunchAgentType(getAgentType(url.searchParams.get("agentTypeId") ?? "builtin"), await orderedAgentTypes(), launchComposerFooterContext()));
     if (url.pathname === "/launch-composer/settings" && request.method === "GET") return response(await getAgentType(url.searchParams.get("agentTypeId") ?? "builtin").launch.renderFooter(launchComposerFooterContext(url.searchParams)));
@@ -1206,6 +1210,10 @@ export function createWebApp(deps: WebAppDeps): WebApp {
     if (url.pathname === "/workspaces/new" && request.method === "GET") return await surfacePage({ kind: "new-workspace" });
     if (url.pathname === "/workspace-templates/new" && request.method === "GET") {
       return workspaceTemplateEditorResponse(request, { kind: "new" });
+    }
+    const newRepoMatch = matchRoute(url, /^\/workspace-templates\/new-repo\/([^/]+)$/);
+    if (newRepoMatch && request.method === "GET") {
+      return workspaceTemplateEditorResponse(request, { kind: "new-repo", providerId: newRepoMatch[0]!, autoSelect: url.searchParams.get("autoSelect") === "true" });
     }
     if (url.pathname === "/settings" && request.method === "GET" && !wantsStream(request) && request.headers.get("turbo-frame") !== appSettingsFrameId) return await surfacePage({ kind: "settings", request, section: url.searchParams.get("section") ?? undefined });
     if (url.pathname === "/models" && request.method === "GET" && !wantsStream(request) && !url.searchParams.has("host")) return await surfacePage({ kind: "models", focus: url.searchParams.get("focus") ?? undefined });

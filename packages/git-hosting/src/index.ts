@@ -18,6 +18,12 @@ export function connectedGitHostingProviders(): Array<{ provider: GitHostingProv
   });
 }
 
+export function creatableGitHostingProviders(): GitHostingProvider[] {
+  return connectedGitHostingProviders()
+    .filter(({ provider }) => Boolean(provider.createRepository))
+    .map(({ provider }) => provider);
+}
+
 const listeners = new Set<() => void>();
 
 export function onGitHostingCredentialsChanged(listener: () => void): void {

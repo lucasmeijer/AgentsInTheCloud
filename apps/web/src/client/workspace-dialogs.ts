@@ -2,6 +2,7 @@ import { Controller } from "@hotwired/stimulus";
 import { createHtmlAutocompleteController, PromptHistoryNavigator, transcriptSelectionText } from "@agents-in-the-cloud/agent/client";
 import { composerViewportHeight, focusComposerText, revealComposerCaret, sizeComposer } from "@agents-in-the-cloud/prompt/client";
 import { autocompleteHtml } from "@agents-in-the-cloud/design-system/autocomplete";
+import type { ToggleChangeEvent } from "@agents-in-the-cloud/design-system/toggle/client";
 import { changeLayout, composerSubmitKey, focusLikelyOpensSoftwareKeyboard, isWorkspacePaneVisible, shouldSearchRepositories, softwareKeyboardArranged } from "@agents-in-the-cloud/shared";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
@@ -209,6 +210,13 @@ const WorkspaceTemplateRepositorySearchController = createHtmlAutocompleteContro
   },
 });
 
+class ToggleFieldController extends Controller<HTMLElement> {
+  changed(event: ToggleChangeEvent): void {
+    const input = this.element.querySelector<HTMLInputElement>(`input[type="hidden"][name="${CSS.escape(event.detail.name)}"]`);
+    if (input) input.value = event.detail.value;
+  }
+}
+
 export function registerWorkspaceDialogControllers(): void {
   registerWorkspaceControllers({
     "submit-shortcut": SubmitShortcutController,
@@ -217,5 +225,6 @@ export function registerWorkspaceDialogControllers(): void {
     "workspace-template-repository-search": WorkspaceTemplateRepositorySearchController,
     "auto-scroll": AutoScrollController,
     "scroll-into-view": ScrollIntoViewController,
+    "toggle-field": ToggleFieldController,
   });
 }

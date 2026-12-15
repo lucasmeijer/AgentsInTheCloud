@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { gitHostingCredentialPath, readGitHostingCredentialFile, removeGitHostingCredentialFile, writeGitHostingCredentialFile, type GitHostingProvider } from "@agents-in-the-cloud/core";
 import { validateGitHubToken } from "./auth.ts";
 import { gitHubKnownHosts } from "./host-keys.ts";
+import { createGitHubRepository, listGitHubRepositoryOwners } from "./repository-create.ts";
 import { searchGitHubRepositories } from "./repository-search.ts";
 
 const tokenFile = "github-token";
@@ -45,4 +46,7 @@ gh auth token</pre>
   workspaceEnv: () => ({}),
   validateCredential: (credential) => validateGitHubToken(credential.token),
   searchRepositories: (query, credential) => searchGitHubRepositories(query, credential?.token),
+  ownerLabel: "Owner",
+  listRepositoryOwners: (credential) => listGitHubRepositoryOwners(credential.token),
+  createRepository: (input, credential) => createGitHubRepository(input, credential.token),
 };

@@ -1,7 +1,7 @@
 import { actionLinkHtml } from "@agents-in-the-cloud/design-system/action-link";
 import { contentRowHtml } from "@agents-in-the-cloud/design-system/content-row";
 import { Icons } from "@agents-in-the-cloud/design-system/icons";
-import { escapeHtml } from "@agents-in-the-cloud/shared";
+import { escapeHtml, providerBrandIconHtml } from "@agents-in-the-cloud/shared";
 
 interface TemplateChoice { id: string; title: string; swatchColor?: string }
 
@@ -35,4 +35,19 @@ export function workspaceTemplateChoiceHtml(template: TemplateChoice | undefined
       attributesHtml: `data-turbo-frame="_top" data-turbo-stream="true" ${options.settingsAttributesHtml ?? ""}`,
     }) : undefined,
   });
+}
+
+export function createRepositoryChoicesHtml(
+  providers: readonly { id: string; label: string }[],
+  options: { autoSelect: boolean; linkAttributesHtml?: string },
+): string {
+  const query = options.autoSelect ? "?autoSelect=true" : "";
+  const extra = options.linkAttributesHtml ? ` ${options.linkAttributesHtml}` : "";
+  return providers.map((provider) => contentRowHtml({
+    width: "fill",
+    kind: "compact",
+    leadingHtml: providerBrandIconHtml(provider.id, provider.label, "brand-icon workspace-template-provider-icon"),
+    label: { kind: "text", text: `Create new ${provider.label} repo…` },
+    element: { tag: "a", attributesHtml: `href="/workspace-templates/new-repo/${encodeURIComponent(provider.id)}${query}" data-turbo-frame="_top" data-turbo-stream="true"${extra}` },
+  })).join("");
 }
