@@ -135,7 +135,7 @@ function renderMessage(ctx: AgentRenderContext, message: Extract<TranscriptItem,
   if (message.senderActivityKey && !ctx.readOnly) details.unshift({ label: "Sender", html: `<a href="${escapeHtml(backgroundActivityPath(ctx, message.senderActivityKey))}" class="agent-trace-link" data-action="agent-background#open">${escapeHtml(message.sender)}</a>` });
   if (message.dispatchedByToolCallId) details.push({ label: "Started by", html: transcriptTargetLink(ctx, message.dispatchedByToolCallId, "Tool call") });
   const body = `${message.bodyMarkdown ? `<div class="markdown agent-message-body">${markdown(ctx, message.bodyMarkdown)}</div>` : ""}${details.length ? detailTableHtml(details) : ""}`;
-  return transcriptRow(`<div class="agent-message">${disclosureHtml({ summary: transcriptRowContent({ kind: "text", text: `Incoming Message: ${message.sender} · ${message.title}` }), bodyHtml: body })}</div>`);
+  return transcriptRow(`<div class="agent-message">${disclosureHtml({ summary: transcriptRowContent({ kind: "text", text: message.title ? `${message.sender} · ${message.title}` : message.sender }), bodyHtml: body })}</div>`);
 }
 
 function renderWorkingContent(ctx: AgentRenderContext, section: WorkingTranscriptItem, options: { live?: boolean; open?: boolean } = {}): string {
@@ -151,7 +151,7 @@ function renderWorkingItems(ctx: AgentRenderContext, section: WorkingTranscriptI
 
 export function workingCommentaryItems(section: WorkingTranscriptItem): TranscriptItem[] {
   if (section.completedAt !== undefined && section.hasFinalAnswer) return [];
-  return section.items.filter((item) => item.type === "text" || item.type === "message");
+  return section.items.filter((item) => item.type === "text");
 }
 
 export function workingItemsLoadLazily(ctx: AgentRenderContext, section: WorkingTranscriptItem): boolean {

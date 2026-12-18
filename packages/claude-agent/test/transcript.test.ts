@@ -158,7 +158,15 @@ test("Claude's report on finished background work is a turn of its own, after th
   expect(value.rows.at(-1)).toMatchObject({ uuid: "announced-again" });
 });
 
-test("a subagent's report, type and usage show in its message, which hides with the turn's work once it answers", () => {
+test("a report whose dispatching call is unknown is named by Claude's summary", () => {
+  const value = state(jsonl(user("prompt", 0, [{ type: "text", text: "Benchmark it" }]), assistant("a1", 1, "msg_1", [{ type: "text", text: "Started." }])));
+  value.add({ kind: "task", uuid: "summarized", timestamp: Date.parse(time(8)), runId: "run-1", status: "completed", summary: "Background command \"Bench llc\" completed (exit code 0)" });
+  value.add({ kind: "task", uuid: "bare", timestamp: Date.parse(time(9)), runId: "run-2", status: "failed", summary: "" });
+  const messages = projectClaudeTranscript(value, true).flatMap(item => item.type === "working" ? item.items : [item]).filter(item => item.type === "message");
+  expect(messages.map(message => [message.sender, message.title, message.details])).toEqual([["Background command \"Bench llc\" completed (exit code 0)", undefined, {}], ["Background task", "failed", {}]]);
+});
+
+test("a subagent's report, type and usage show in its message, which stays with the turn's work", () => {
   const items = projectClaudeTranscript(state(jsonl(
     user("prompt", 0, [{ type: "text", text: "Review auth, then build" }]),
     assistant("a1", 1, "msg_1", [{ type: "tool_use", id: "toolu_agent", name: "Agent", input: { description: "Auth review", subagent_type: "general-purpose", prompt: "Review src/auth", run_in_background: true } }]),
@@ -176,8 +184,7 @@ test("a subagent's report, type and usage show in its message, which hides with 
     type: "message", key: "task", timestamp: Date.parse(time(41)), sender: "Auth review", title: "finished", bodyMarkdown: "No issues in **src/auth**.", dispatchedByToolCallId: "toolu_agent",
     details: { Summary: "Agent \"Auth review\" finished", Type: "general-purpose", Duration: "2m14s", "Tool uses": "23", Tokens: "41.2k" },
   });
-  expect(workingCommentaryItems({ ...working, completedAt: undefined }).map(item => item.key)).toEqual(["task"]);
-  expect(workingCommentaryItems(working)).toEqual([]);
+  expect(workingCommentaryItems({ ...working, completedAt: undefined })).toEqual([]);
 });
 
 test("prompts may start with any tag; only Claude's own tagged messages stay hidden", () => {

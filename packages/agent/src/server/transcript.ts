@@ -119,7 +119,7 @@ export type TranscriptItem =
   | (TranscriptItemBase & {
     type: "message";
     sender: string;
-    title: string;
+    title?: string;
     bodyMarkdown?: string;
     details: Record<string, string>;
     dispatchedByToolCallId?: string;

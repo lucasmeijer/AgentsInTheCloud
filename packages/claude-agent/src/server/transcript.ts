@@ -10,13 +10,14 @@ const dispatchArgsSchema = Type.Object({ description: Type.Optional(Type.String(
 function taskMessage(task: Extract<ClaudeState["rows"][number], { kind: "task" }>, dispatch: ToolView | undefined): TranscriptItem {
   const args = dispatch && Value.Check(dispatchArgsSchema, dispatch.args) ? dispatch.args : {};
   const durationMs = task.usage?.durationMs ?? (dispatch?.issuedAt ? task.timestamp - dispatch.issuedAt : undefined);
+  const label = (dispatch?.name === "bash" ? args.command : args.description)?.trim();
+  const status = task.status === "completed" ? "finished" : task.status;
   const message: Extract<TranscriptItem, { type: "message" }> = {
     type: "message", key: task.uuid, timestamp: task.timestamp,
-    sender: (dispatch?.name === "bash" ? args.command : args.description)?.trim() || "Background task",
-    title: task.status === "completed" ? "finished" : task.status,
+    ...label ? { sender: label, title: status } : task.summary ? { sender: task.summary } : { sender: "Background task", title: status },
     bodyMarkdown: task.result, details: {}, dispatchedByToolCallId: task.toolUseId,
   };
-  if (task.summary) message.details.Summary = task.summary;
+  if (label && task.summary) message.details.Summary = task.summary;
   if (args.subagent_type) message.details.Type = args.subagent_type;
   if (durationMs !== undefined) message.details.Duration = formatDuration(durationMs);
   if (task.usage) {
