@@ -219,7 +219,15 @@ if [ "$host_os" = Linux ] && [ "$(id -u)" -ne 0 ] && ! docker info >>"$log_file"
   docker() { sudo "$docker_binary" "$@"; }
   docker_via_sudo=1
 fi
-run_quiet "Checking Docker" docker info
+docker_check_log_start="$(($(wc -l <"$log_file") + 1))"
+if ! run_quiet_status "Checking Docker" docker info; then
+  case "$(tail -n "+$docker_check_log_start" "$log_file")" in
+    *"Cannot connect to the Docker daemon"*|*"failed to connect to the docker API"*)
+      [ "$host_os" != Darwin ] || fail "Docker is installed, but it isn't running. Start Docker Desktop (or run: colima start, if you use Colima), then run this installer again."
+      fail "Docker is installed, but it isn't running. Run: sudo systemctl start docker, then run this installer again." ;;
+  esac
+  fail "Checking Docker failed. See the bootstrap log for details."
+fi
 
 # Nested daemons share the host kernel; privileged containers cannot supply
 # filesystem drivers missing from that kernel.
