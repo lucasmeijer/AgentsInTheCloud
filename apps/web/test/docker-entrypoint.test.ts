@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const entrypoint = await Bun.file(new URL("../docker-entrypoint.sh", import.meta.url)).text();
-const defaultCommand = ["bun", "run", "apps/web/src/server/main.ts"];
+const defaultCommand = ["bun", "--aot-program-file", "/app/apps/web/main.aot"];
 
 function run(args: string[]) {
   const directory = mkdtempSync(join(tmpdir(), "agents-in-the-cloud-entrypoint-"));

@@ -19,7 +19,9 @@ export function startLocalIngress(appPort: () => number, listenPort = 3080) {
         const headers = new Headers(request.headers);
         const protocols = headers.get("sec-websocket-protocol")?.split(",").map(value => value.trim()) ?? [];
         for (const name of ["sec-websocket-key", "sec-websocket-version", "sec-websocket-extensions", "sec-websocket-protocol", "connection", "upgrade"]) headers.delete(name);
-        const upstream = new WebSocket(`ws://${target}`, { headers: Object.fromEntries(headers), protocols });
+        // SAFETY: Bun supports the options constructor at runtime although DOM declarations omit it.
+        const WebSocketWithOptions = WebSocket as typeof WebSocket & (new (url: string | URL, options: Bun.WebSocketOptions) => WebSocket);
+        const upstream = new WebSocketWithOptions(`ws://${target}`, { headers: Object.fromEntries(headers), protocols });
         upstream.binaryType = "arraybuffer";
         try {
           await new Promise<void>((resolve, reject) => {

@@ -1,5 +1,5 @@
 ARG ATELIER_RUNTIME_IMAGE=ghcr.io/lucasmeijer/agents-in-the-cloud-docker@sha256:089aca327a3322d7ee2a547a87b5abe1440c59728daa0ce63b43abcbd908ddc1
-FROM oven/bun:1.4.5 AS bun-dist
+FROM oven/bun:1.5.0 AS bun-dist
 
 FROM ubuntu:26.04 AS transcription-runtime
 ARG TARGETARCH
@@ -26,7 +26,14 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
     && rm -rf node_modules/.bun/@anthropic-ai+claude-agent-sdk-*
 
 FROM deps AS build
-RUN bun run --cwd apps/web build:client
+RUN bun run --cwd apps/web build:client \
+ && bun compile --compile-in-place --no-compile-runtime \
+      apps/web/src/server/main.ts \
+      packages/codemode/node_modules/@earendil-works/pi-codemode/dist/runtime/worker.js \
+      packages/builtin-agent/node_modules/@earendil-works/pi-durable/dist/images/node-worker.js \
+      packages/llm/node_modules/@earendil-works/pi-coding-agent/dist/utils/image-resize-worker.js \
+      --outfile /app/apps/web/main.aot \
+ && bun compile --compile-in-place --no-compile-runtime packages/proxy-ingress/src/ingress/tailscale-serve-helper.ts --outfile /app/packages/proxy-ingress/tailscale-serve-helper.aot
 
 FROM ${ATELIER_RUNTIME_IMAGE} AS runtime
 ARG DEBIAN_FRONTEND=noninteractive
@@ -65,7 +72,7 @@ COPY --from=build --exclude=node_modules /app /app
 # Built beforehand with local Go by scripts/build-agents-in-the-cloud-image.ts.
 ARG TARGETARCH
 COPY packages/workspace-helper/dist/linux-${TARGETARCH}/aitc-workspace-helper /app/packages/workspace-helper/workspace_tools/aitc-workspace-helper
-RUN printf '%s\n' '#!/usr/bin/env sh' 'exec /usr/local/bin/bun /app/packages/proxy-ingress/src/ingress/tailscale-serve-helper.ts "$@"' > /usr/local/bin/agents-in-the-cloud-tailscale-serve-helper \
+RUN printf '%s\n' '#!/usr/bin/env sh' 'exec /usr/local/bin/bun --aot-program-file /app/packages/proxy-ingress/tailscale-serve-helper.aot "$@"' > /usr/local/bin/agents-in-the-cloud-tailscale-serve-helper \
  && chmod 755 /usr/local/bin/agents-in-the-cloud-tailscale-serve-helper /app/apps/web/docker-entrypoint.sh
 
 ARG ATELIER_COMMIT_ID
@@ -80,4 +87,4 @@ RUN printf '%s\n' "$ATELIER_DEFAULT_WORKSPACE_IMAGE" > /app/.agents-in-the-cloud
 EXPOSE 3000
 
 ENTRYPOINT ["/app/apps/web/docker-entrypoint.sh"]
-CMD ["bun", "run", "apps/web/src/server/main.ts"]
+CMD ["bun", "--aot-program-file", "/app/apps/web/main.aot"]

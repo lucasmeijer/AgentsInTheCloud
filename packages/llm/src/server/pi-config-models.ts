@@ -16,9 +16,12 @@ import { agentsInTheCloudDataPath, getAgentsInTheCloudRuntimeContext, isJsonObje
 import { errorMessage } from "@agents-in-the-cloud/shared";
 import type { Api, AuthInteraction, AuthPrompt, Model, ProviderHeaders, ProviderResponse } from "@earendil-works/pi-ai";
 import { InMemoryCredentialStore } from "@earendil-works/pi-ai";
+import { registerBunOAuthFlows } from "@earendil-works/pi-ai/bun-oauth";
 import { ModelRuntime, readStoredCredential } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
+
+registerBunOAuthFlows();
 
 export interface EnabledModel extends ModelRef { label: string }
 const stringSchema = Type.String();
