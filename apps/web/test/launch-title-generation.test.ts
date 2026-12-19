@@ -3,6 +3,8 @@ import * as agent from "@agents-in-the-cloud/builtin-agent/server";
 import { agentsInTheCloudServerModule as codexCliModule } from "@agents-in-the-cloud/codex-cli-agent/server";
 import { agentsInTheCloudServerModule as codexModule } from "@agents-in-the-cloud/codex-agent/server";
 import { agentsInTheCloudServerModule as claudeModule } from "@agents-in-the-cloud/claude-agent/server";
+import { agentsInTheCloudServerModule as antigravityModule } from "@agents-in-the-cloud/antigravity-agent/server";
+import { agentsInTheCloudServerModule as antigravityCliModule } from "@agents-in-the-cloud/antigravity-cli-agent/server";
 import { createTestApp, deferred, postJson, temporaryAgentsInTheCloudDataDir } from "./support/test-web-app.ts";
 
 const data = temporaryAgentsInTheCloudDataDir();
@@ -15,6 +17,8 @@ describe("launch title generation", () => {
     { agentTypeId: "codex", launch: codexModule.agentType!.launch, model: "openai-codex::gpt-5.4" },
     { agentTypeId: "codex-cli", launch: codexCliModule.agentType!.launch, model: "openai-codex::gpt-5.4" },
     { agentTypeId: "claude", launch: claudeModule.agentType!.launch, model: "anthropic::claude-opus-5-5" },
+    { agentTypeId: "antigravity", launch: antigravityModule.agentType!.launch, model: "antigravity::gemini-4-neon" },
+    { agentTypeId: "antigravity-cli", launch: antigravityCliModule.agentType!.launch, model: "antigravity::gemini-4-neon" },
   ])("names $agentTypeId from the launch prompt after provisioning without an Agent", async ({ agentTypeId, launch, model }) => {
     const prepare = spyOn(launch, "prepare").mockImplementation(async (parameters) => ({ agent: { initialPrompt: String(parameters?.initialPrompt ?? ""), model: String(parameters?.model ?? "") } }));
     const name = spyOn(agent, "maybeNameWorkspaceFromPrompt").mockImplementation(() => {});

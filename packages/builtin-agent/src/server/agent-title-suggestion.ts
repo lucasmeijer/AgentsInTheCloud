@@ -1,9 +1,9 @@
 import { createKeyedOperationQueue, type AgentsInTheCloudEventBus } from "@agents-in-the-cloud/core";
 import { errorMessage } from "@agents-in-the-cloud/shared";
 import { getWorkspaceTitle, listWorkspaces, setWorkspaceTitle } from "@agents-in-the-cloud/workspace";
-import { createPiModelRuntime, type ModelRef } from "@agents-in-the-cloud/llm/server";
+import { type ModelRef } from "@agents-in-the-cloud/llm/server";
 import { listWorkspaceAgents, setWorkspaceAgentTitle, untitledAgentTitle, type WorkspaceAgentInfo } from "./agent-store.ts";
-import { agentTitleRequestOptions, normalizeSlug, promptFor, textFromResponse, titleModel } from "@agents-in-the-cloud/agent/server/slug-suggestion";
+import { requestAgentSlug } from "@agents-in-the-cloud/agent/server/slug-suggestion";
 
 export function createAutomaticWorkspaceNamingGate() {
   const active = new Set<string>();
@@ -95,26 +95,17 @@ function suggestAgentTitle(agent: { workspaceId: string; agentId?: string }, use
         if (!currentAgent) throw new Error(`Agent not found: ${agent.agentId}`);
         if (currentAgent.title !== untitledAgentTitle) return true;
       } else if (await getWorkspaceTitle(agent.workspaceId) !== null) return true;
-      const runtime = await createPiModelRuntime();
-      const model = await titleModel(runtime, titleModelRef);
-      if (!model) return fail(titleModelRef, "no connected model can name it");
-      titleModelRef = { provider: model.provider, id: model.id };
-      if (!(await runtime.checkAuth(model.provider))) return fail(titleModelRef, "model authentication is not configured");
-      const response = await runtime.completeSimple(model, {
-        messages: [{ role: "user", content: promptFor(promptText), timestamp: Date.now() }],
-      }, { ...agentTitleRequestOptions(model), sessionId: crypto.randomUUID() });
-      if (response.stopReason === "error") {
-        return fail(titleModelRef, response.errorMessage ?? "model returned an error", {
-          stopReason: response.stopReason,
-          diagnostics: response.diagnostics,
+      const result = await requestAgentSlug(promptText, titleModelRef);
+      if (result.kind === "insufficient_context") return false;
+      if (result.kind === "error") {
+        return fail(result.model, result.message, {
+          stopReason: result.stopReason,
+          diagnostics: result.diagnostics,
+          responseText: result.responseText,
+          error: result.error,
         });
       }
-      const responseText = textFromResponse(response);
-      const title = normalizeSlug(responseText);
-      if (!title) {
-        if (responseText.toLowerCase() === "error") return false;
-        return fail(titleModelRef, "model returned an unusable Agent title", { responseText, stopReason: response.stopReason });
-      }
+      const title = result.slug;
       if (!agent.agentId) {
         await serializeTitleOperation(agent.workspaceId, async () => {
           if (await getWorkspaceTitle(agent.workspaceId) !== null) return;
